@@ -166,7 +166,7 @@ public class requestAPIserviceImp extends EgovAbstractServiceImpl implements req
         sb.append("token").append("=").append(token).append("&");
         sb.append("senderkey").append("=").append(sendkey).append("&");
         sb.append("tpl_code").append("=").append(jsonObj.get("templtCode")).append("&");
-        sb.append("sender").append("=").append("01098601540").append("&"); //발신자 내번호 고정
+        sb.append("sender").append("=").append("01000000000").append("&"); //발신자 내번호 고정
         sb.append("receiver_1").append("=").append(phone).append("&"); //수신자		
         sb.append("subject_1").append("=").append("알림").append("&"); //제목		
         sb.append("message_1").append("=").append(URLEncoder.encode(contents, "UTF-8")).append("&"); //내용		

@@ -14,7 +14,7 @@
 	<meta name="apple-mobile-web-app-status-bar-style" content="black">
 	<meta name="_csrf" content="${_csrf.token}"/>
 	<meta name="_csrf_header" content="${_csrf.headerName}"/>
-	<title>CT CMS</title>
+	<title>Admin — DAEYANG CMS</title>
 	
 	<tiles:insertAttribute name="css"/>
 	

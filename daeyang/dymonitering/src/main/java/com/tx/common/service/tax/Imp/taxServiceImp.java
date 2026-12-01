@@ -306,8 +306,8 @@ public class taxServiceImp extends EgovAbstractServiceImpl implements taxService
 //	        taxinvoice.getAddContactList().add(addContact);
 
 	        addContact.setSerialNum(1); // 일련번호 (1부터 순차적으로 입력 (최대 5))
-	        addContact.setContactName("오인경"); // 담당자 성명
-	        addContact.setEmail("dy7924@dycompany.co.kr"); // 이메일
+	        addContact.setContactName("담당자"); // 담당자 성명
+	        addContact.setEmail("user@example.com"); // 이메일
 
 	        taxinvoice.getAddContactList().add(addContact);
 	        

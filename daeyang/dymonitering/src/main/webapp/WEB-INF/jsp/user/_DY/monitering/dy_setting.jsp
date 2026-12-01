@@ -46,7 +46,7 @@
                         </tr>
                         <tr>
                             <th><label>담당자</label></th>
-                            <td>대양기업 (기술연구소) : 오인경</td>
+                            <td>대양기업</td>
                         </tr>
                         <tr>
                             <th><label>담당자 연락처</label></th>

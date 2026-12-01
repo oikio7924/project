@@ -752,7 +752,7 @@ public class safeAdminController {
 		String msg1 = "성공";
 
 		String userid = "daeyang";
-		String api = "qcp255q389pcsb3ddunfcb7ys93kbnli";
+		String api = "********";
 		String destination = user;
 		String receiver = "";
 		String msg = content;
@@ -1270,7 +1270,7 @@ public class safeAdminController {
 							+ "연락처 : 061-332-8086\n";
 						
 			String userid = "daeyang";
-			String api = "qcp255q389pcsb3ddunfcb7ys93kbnli";
+			String api = "********";
 			String destination = safeuser.getSU_SA_SULBI().toString();
 			
 			String SAphone = safeuser.getSU_SA_PHONE1();
@@ -1354,7 +1354,7 @@ public class safeAdminController {
 				
 					String msg = "";
 					String userid = "daeyang";
-					String api = "qcp255q389pcsb3ddunfcb7ys93kbnli";
+					String api = "********";
 					String destination = safeuser.getSU_SA_SULBI().toString();
 					String receiver = SAphonelist[i];
 					if(writetype.equals("1")) {		
@@ -1792,7 +1792,7 @@ public class safeAdminController {
 				String subject = bill.getDbl_subject();
 				String grandtotal = bill.getDbl_grandtotal();
 				String issuedate = bill.getDbl_issuedate();
-				String admin = "대양기업 이시연";
+				String admin = "대양기업 담당자";
 				String adminphone = "061-332-8086";
 
 //		    			String contents = name+"(이)가 \n발전소 : "+map.get("DPP_NAME").toString()+"의 \n게시물 : "+title+" (를)을\n확인하였습니다.";
@@ -1825,7 +1825,7 @@ public class safeAdminController {
 				String subject = bill.getDbl_subject();
 				String grandtotal = bill.getDbl_grandtotal();
 				String issuedate = bill.getDbl_issuedate();
-				String admin = "대양기업 이시연";
+				String admin = "대양기업 담당자";
 				String adminphone = "061-332-8086";
 
 //				    	String contents = name+"(이)가 \n발전소 : "+map.get("DPP_NAME").toString()+"의 \n게시물 : "+title+" (를)을\n확인하였습니다.";

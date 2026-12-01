@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="">
 <meta name="author" content="">
-<title>에러</title>
+<title>Error — DAEYANG RMS</title>
 <link rel="shortcut icon" href="/resources/favicon.ico" type="image/x-icon">
 <link rel="icon" href="/resources/favicon.ico" type="image/x-icon">
 
@@ -45,12 +45,8 @@
                             <p>주소가 정확하다면 브라우저의 '새로 고침(reload)'버튼을 눌러 확인하시거나, 잠시후에 다시 접속을 시도해 주십시오.</p>
                         </div>
                         <div class="btnBox">
-                        	<c:if test="${empty tiles }">
-                        		<a href="javascript:;" class="btn btnBlack btnErrorBack" onclick="location.href='/'">메인화면</a>
-                        	</c:if>
-                        	<c:if test="${not empty tiles}">
-	                        	<a href="javascript:;" class="btn btnBlack btnErrorBack" onclick="location.href='/${tiles}/index.do'">메인화면</a>
-                        	</c:if>
+                        	<%-- 메인화면 = 항상 홈페이지 첫 화면(/). 예전엔 직전 페이지 주소 첫 칸으로 /첫칸/index.do 를 만들어 없는 주소로 가기도 했음 --%>
+                        	<a href="javascript:;" class="btn btnBlack btnErrorBack" onclick="location.href='/'">메인화면</a>
                         </div>
                     </div>
                 </div>

@@ -1606,7 +1606,7 @@ public class DyController {
 	 * String msg1 = "성공";
 	 * 
 	 * 
-	 * String userid = "daeyang"; String api = "qcp255q389pcsb3ddunfcb7ys93kbnli";
+	 * String userid = "daeyang"; String api = "********";
 	 * String destination = user; String receiver = ""; String msg = content;
 	 * 
 	 * List<UserDTO> list = Component.getList("main.Kakaotalk_ad",map);

@@ -24,7 +24,7 @@
                 	<dd class="user"><b>${userInfo.isAdmin eq 'Y'? '관리자':userInfo.UI_NAME }</b>님</dd>
               </dl>
               <c:if test="${userInfo.isAdmin eq 'Y' }">
-                	<button type="button" onclick="location.href='/dyAdmin/index.do'" target="_blank" class="btn_logout">관리자페이지</button>
+                	<button type="button" onclick="window.open('/dyAdmin/index.do', '_blank')" class="btn_logout">관리자페이지</button><%-- 새 탭으로 (button엔 target이 안 먹음) --%>
               </c:if>
               <button type="button" onclick="location.href='/user/logout.do'" class="btn_logout" style="display: block;">로그아웃</button>
           	</sec:authorize>

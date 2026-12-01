@@ -629,7 +629,7 @@ public class RestApiTest {
 		    			String subject = bill.getDbl_subject();
 		    			String grandtotal = bill.getDbl_grandtotal();
 		    			String issuedate = bill.getDbl_issuedate();
-		    			String admin = "대양기업 이시연";
+		    			String admin = "대양기업 담당자";
 		    			String adminphone = "061-332-8086";
 
 	
@@ -662,7 +662,7 @@ public class RestApiTest {
 		    			String subject = bill.getDbl_subject();
 		    			String grandtotal = bill.getDbl_grandtotal();
 		    			String issuedate = bill.getDbl_issuedate();
-		    			String admin = "대양기업 이시연";
+		    			String admin = "대양기업 담당자";
 		    			String adminphone = "061-332-8086";
 			       		
 			       		
@@ -1268,8 +1268,8 @@ public class RestApiTest {
 		
 		ModelAndView mv = new ModelAndView("dyAdmin/bill/pra_bills_hanjeon_excel");
 		//대양기업
-		String[] user1 = {"imap.naver.com","daeyang0715@naver.com","eodid2015!@"};
-		String[] user2 = {"imap.naver.com","khk8086@naver.com","kimhk8086"};
+		String[] user1 = {"imap.naver.com","<MAIL_USER>","********"};
+		String[] user2 = {"imap.naver.com","<MAIL_USER>","********"};
 		
 		ArrayList<String[]> Userlist = new ArrayList<String[]>();
 		ArrayList<HashMap<String, Object>> sheet = new ArrayList<HashMap<String, Object>>();

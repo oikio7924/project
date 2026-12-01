@@ -28,7 +28,8 @@
 <meta name="twitter:title" content="${SNSInfo.TITLE }"> 
 <meta name="twitter:description" content="<c:out value="${SNSInfo.DESC}" escapeXml="true" ></c:out>">
 
-<title><c:out value="${SNSInfo.TITLE}" escapeXml="true" ></c:out></title>
+<%-- 탭 제목: 모든 화면 "DAEYANG RMS"(Remote Monitoring System)로 통일. 공유용 og:title은 위 SNSInfo.TITLE 그대로 --%>
+<title>DAEYANG RMS</title>
 
 <!--[if lt IE 9]>
 <script>

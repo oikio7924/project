@@ -252,7 +252,7 @@ public class AsyncServiceImpl extends EgovAbstractServiceImpl implements AsyncSe
 			    			String subject = bill.getDbl_subject();
 			    			String grandtotal = bill.getDbl_grandtotal();
 			    			String issuedate = bill.getDbl_issuedate();
-			    			String admin = "대양기업 이시연";
+			    			String admin = "대양기업 담당자";
 			    			String adminphone = "061-332-8086";
 
 		
@@ -285,7 +285,7 @@ public class AsyncServiceImpl extends EgovAbstractServiceImpl implements AsyncSe
 			    			String subject = bill.getDbl_subject();
 			    			String grandtotal = bill.getDbl_grandtotal();
 			    			String issuedate = bill.getDbl_issuedate();
-			    			String admin = "대양기업 이시연";
+			    			String admin = "대양기업 담당자";
 			    			String adminphone = "061-332-8086";
 				       		
 				       		

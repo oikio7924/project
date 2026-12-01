@@ -632,7 +632,7 @@ public class AdminMemberController {
 		List<UserDTO> list = Component.getList("main.Message_ad",map);
 		
 		String userid = "daeyang";
-		String api = "qcp255q389pcsb3ddunfcb7ys93kbnli";
+		String api = "********";
 		String img = "";
 		
 		

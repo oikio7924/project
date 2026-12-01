@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="">
 <meta name="author" content="">
-<title>에러</title>
+<title>Error — DAEYANG RMS</title>
 <link rel="shortcut icon" href="/resources/favicon.ico" type="image/x-icon">
 <link rel="icon" href="/resources/favicon.ico" type="image/x-icon">
 <link href="/resources/css/common.css" type="text/css" rel="stylesheet">

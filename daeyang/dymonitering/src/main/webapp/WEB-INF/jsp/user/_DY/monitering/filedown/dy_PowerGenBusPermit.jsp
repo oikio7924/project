@@ -56,17 +56,14 @@
            	<tr id="guestNoneView">
            		<td colspan="4" style="text-align: center;">
            		<span>
-     				<input type="radio" value="0" title="김형민" name="dls_man_type" id="dls_man_type1" onchange="onRadioChange(this.value);">
-     				<label for="dls_man_type1">김형민</label>
+     				<input type="radio" value="0" title="담당자A" name="dls_man_type" id="dls_man_type1" onchange="onRadioChange(this.value);">
+     				<label for="dls_man_type1">담당자A</label>
      			</span>
      			<span style="padding: 0px 0px 0px 100px;">
-     				<input type="radio" value="1" title="김정묵" name="dls_man_type" id="dls_man_type2" onchange="onRadioChange(this.value);">
-     				<label for="dls_man_type2">김정묵</label>
+     				<input type="radio" value="1" title="담당자B" name="dls_man_type" id="dls_man_type2" onchange="onRadioChange(this.value);">
+     				<label for="dls_man_type2">담당자B</label>
      			</span>
-     			<span style="padding: 0px 0px 0px 100px;">
-     				<input type="radio" value="2" title="황재현" name="dls_man_type" id="dls_man_type3" onchange="onRadioChange(this.value);">
-     				<label for="dls_man_type3">황재현</label>
-     			</span>
+     			<%-- 2026-12-01 기존 담당자(value 2) 퇴사로 삭제. 예전 서류에 저장된 담당자 정보는 그대로 불러옴 --%>
      			</td>
            	</tr>
            	<tr>

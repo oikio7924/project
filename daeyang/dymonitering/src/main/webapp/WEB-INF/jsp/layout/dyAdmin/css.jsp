@@ -28,8 +28,9 @@
 		<c:set var="homeIcon" value="${domain }/resources/favicon.ico"/>
 	</c:otherwise>
 </c:choose> --%>
-<link rel="shortcut icon" href="${homeIcon }" type="image/x-icon">
-<link rel="icon" href="${homeIcon }" type="image/x-icon">
+<%-- 관리자 화면은 파란 A(bd-web과 같은 모양) 고정. 사용자 화면은 빨간 A(도메인 설정 HM_FAVICON) --%>
+<link rel="shortcut icon" href="/resources/favicon/admin/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/resources/favicon/admin/favicon.ico" type="image/x-icon">
 
 <!-- GOOGLE FONT -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:400italic,700italic,300,400,700">

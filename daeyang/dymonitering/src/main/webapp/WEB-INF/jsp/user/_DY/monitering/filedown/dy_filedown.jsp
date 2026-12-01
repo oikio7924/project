@@ -793,24 +793,19 @@ function onRadioChange(value) {
 	  var name = '', depart = '', postion = '', phone = '', email = '';
 
 	  if (value == 0) {
-	    name = '김형민';
+	    name = '담당자A';
 	    depart = '사업개발부';
 	    postion = '부장';
-	    phone = '010-2024-8086';
+	    phone = '010-0000-0000';
 	    email = 'daeyang0715@naver.com';
 	  } else if (value == 1) {
-	    name = '김정묵';
+	    name = '담당자B';
 	    depart = '사업개발부';
 	    postion = '부장';
-	    phone = '010-3193-6003';
-	    email = 'daeyang0715@naver.com';
-	  } else if (value == 2) {
-	    name = '황재현';
-	    depart = '사업개발부';
-	    postion = '주임';
-	    phone = '010-2609-9322';
+	    phone = '010-0000-0000';
 	    email = 'daeyang0715@naver.com';
 	  }
+	  // value 2(기존 담당자)는 2026-12-01 퇴사로 삭제
 
 	  $("#dls_man_daeName").val(name);
 	  $("#dls_man_daeDepart").val(depart);
