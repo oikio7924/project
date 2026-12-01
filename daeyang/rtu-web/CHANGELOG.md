@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-01
+
+- **파비콘·탭 제목** (사용자 요청: bd-web·ht-web과 맞춤): bd-web 파란 A(public/images/blue-a-16·32·192.png)를 index.html·login.html에 연결.
+  같은 배포로 11/23 로컬에만 있던 제목 변경도 나감 — 탭 "RTU 통합관리 — DAEYANG"·"로그인 — DAEYANG", 왼쪽 위 이름 "대양 RTU 관리" → "RTU 통합관리".
+  배포본 rtu-web-261201(index.html·login.html·images 3개).
+
 ## 2026-11-23
 
 - **Esc로 창 닫기** (사용자 요청): 열린 창 중 맨 위 하나만 닫음(닫기 버튼과 같음 — 저장 안 한 입력은 버려짐).
