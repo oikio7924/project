@@ -61,6 +61,8 @@
 	</insert>
 
 	<insert id="insert_10minutes_Detail">
+		-- LOG OFF
+		<!-- 2026-12-02: 위 줄 = 이 SQL은 catalina.out 에 안 찍음(값이 전부 들어간 대량 INSERT라 SQL 로그의 80%). 앞뒤 조회·삭제 SQL과 오류는 그대로 남음 -->
 		<!-- 2026-12-01: Ppv1~12·Istr25~30이 복사에서 빠져 하루 지나면 사라지던 것 추가 -->
 		INSERT INTO dy_detail_data
 		(

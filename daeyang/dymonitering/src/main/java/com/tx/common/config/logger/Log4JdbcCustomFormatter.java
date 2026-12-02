@@ -39,7 +39,14 @@ public class Log4JdbcCustomFormatter extends Slf4jSpyLogDelegator {
     private double slowQueryLogTime = 0.1;
     
     private String slowQueryLogPath;
-    
+
+    /**
+     * 2026-12-02: SQL 조회 결과 표(행 전체)를 catalina.out 에 찍을지. 기본 끔.
+     * 결과 표가 로그의 약 75%(월 3GB+)를 차지해서 끔. 필요하면 context-datasource.xml 에
+     * &lt;property name="resultTableLog" value="true" /&gt; 로 다시 켬. SQL 문·실행시간은 그대로 남음.
+     */
+    private boolean resultTableLog = false;
+
     public enum CurrentLogStatus {
         DISABLED, VIEW
     }
@@ -135,7 +142,7 @@ public class Log4JdbcCustomFormatter extends Slf4jSpyLogDelegator {
 		
 		if(checkDelayLogPath()){
 			
-			SimpleDateFormat sdf = new SimpleDateFormat("YYYY-MM-dd");
+			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 			
 			String fileName = "slowQueryLog."+sdf.format(new Date())+".log";
 			
@@ -176,6 +183,10 @@ public class Log4JdbcCustomFormatter extends Slf4jSpyLogDelegator {
             return;
         }
 		
+		if(!resultTableLog){
+			return;
+		}
+
 		if(currentLogStatus == CurrentLogStatus.VIEW){
 	        String resultTable = new ResultSetCollectorPrinter().printResultSet(resultSetCollector);
 	        String sqls[] = resultTable.split("\n");

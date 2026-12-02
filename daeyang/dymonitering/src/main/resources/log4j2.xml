@@ -10,7 +10,8 @@
     </Appenders>
     <Loggers>
         
-        <Logger name="com" level="DEBUG" additivity="false">
+        <!-- 2026-12-02: DEBUG → INFO. 요청마다 보안 확인 DEBUG(로그인 사용자 정보 통째로)가 찍히던 것 없앰 -->
+        <Logger name="com" level="INFO" additivity="false">
             <AppenderRef ref="console" />
         </Logger>
         
