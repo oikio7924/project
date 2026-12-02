@@ -297,6 +297,26 @@ function showDetailTab(tab, btn){
 	if(btn){ btn.classList.add('active'); }
 }
 
+// 2026-12-01: 상세보기 [엑셀] — 2023-12 수정 때 함수가 지워져 버튼이 동작하지 않던 것 복구.
+// 팝업과 같은 조건(발전소·당일/기간·인버터)으로 stasticsAjax3.do?excel=excel → 상세 칸 전부, 페이지 나눔 없이 엑셀
+function Detail_Excel(){
+	var params = {
+		excel: 'excel',
+		keyno: $("#n_keyno").val(),
+		InverterType: $("#InverterType").val(),
+		DaliyType: $("#DaliyType").val(),
+		searchBeginDate: $("#searchBeginDate").val(),
+		searchEndDate: $("#searchEndDate").val()
+	};
+	var $f = $('<form method="POST" action="/dy/moniter/stasticsAjax3.do" style="display:none"></form>');
+	var $csrf = $('input[name="_csrf"]').first();		// Spring Security CSRF
+	if ($csrf.length) { params._csrf = $csrf.val(); }
+	$.each(params, function(k, v){
+		if (v !== undefined && v !== null) { $('<input type="hidden">').attr('name', k).val(v).appendTo($f); }
+	});
+	$f.appendTo('body').submit().remove();
+}
+
 // 251029 수정 - 스크롤 구현: 스크롤 시 자동으로 다음 페이지 데이터 로드
 
 // [기존 코드] - 스크롤 없음, 한 번에 모든 데이터 로드

@@ -760,12 +760,20 @@ public class DyController {
 			@RequestParam(value = "InverterType", defaultValue = "0") String InverterType,
 			// 251029 수정 - 무한 스크롤 구현: page, pageSize 파라미터 추가
 			@RequestParam(value = "page", defaultValue = "1") int page,
-			@RequestParam(value = "pageSize", defaultValue = "200") int pageSize) throws Exception {
+			@RequestParam(value = "pageSize", defaultValue = "200") int pageSize,
+			// 2026-12-01: 상세보기 팝업 [엑셀] 버튼 — excel=excel이면 팝업과 같은 기간·조건의 상세 데이터를 페이지 나눔 없이 엑셀로
+			@RequestParam(value = "excel", required = false) String excel) throws Exception {
 		ModelAndView mv = new ModelAndView("/user/_DY/monitering/ajax/dy_statstics_ajax2");
 
 		HashMap<String, Object> type = new HashMap<String, Object>();
 
 		List<HashMap<String, Object>> result1 = new ArrayList<HashMap<String, Object>>();
+
+		boolean isExcel = "excel".equals(excel);
+		if (isExcel) {
+			page = 1;
+			pageSize = 50000;	// 엑셀은 전체 (4대 기준 약 4~5달치 상한)
+		}
 
 		// 251029 수정 - 무한 스크롤 구현: offset 계산 및 페이징 파라미터 설정
 		int offset = (page - 1) * pageSize;
@@ -808,6 +816,27 @@ public class DyController {
 		// [수정 코드] - 상세 데이터 조회, 기간 필터 적용, 스크롤 지원
 		String sql = "main.select_inverterData_daily_detail_optimized";
 		result1 = Component.getList(sql, type);
+
+		if (isExcel) {
+			// 시간별 엑셀과 같은 양식(dy_statstic_excel.jsp, DaliyType 1 = 상세 칸 전부)
+			mv.setViewName("/user/_DY/monitering/excel/dy_statstic_excel");
+			mv.addObject("result", result1);
+			mv.addObject("ob", ob);
+			mv.addObject("DaliyType", "1");
+			mv.addObject("excelType", "0");
+			mv.addObject("DPP_NAME", ob.get("DPP_NAME"));
+			mv.addObject("now", now);
+			mv.addObject("searchBeginDate", searchBeginDate);
+			mv.addObject("searchEndDate", searchEndDate);
+			try {
+				Cookie cookie = new Cookie("fileDownload", "true");
+				cookie.setPath("/");
+				res.addCookie(cookie);
+			} catch (Exception e) {
+				System.out.println("쿠키 에러 :: " + e.getMessage());
+			}
+			return mv;
+		}
 
 		mv.addObject("result1", result1);
 		mv.addObject("ob", ob);

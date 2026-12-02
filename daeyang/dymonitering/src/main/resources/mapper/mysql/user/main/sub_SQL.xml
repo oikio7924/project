@@ -61,101 +61,43 @@
 	</insert>
 
 	<insert id="insert_10minutes_Detail">
+		<!-- 2026-12-01: Ppv1~12·Istr25~30이 복사에서 빠져 하루 지나면 사라지던 것 추가 -->
 		INSERT INTO dy_detail_data
 		(
 			DP_KEYNO,DI_NAME,Vpv1,Ipv1,Vpv2,Ipv2,Vpv3,Ipv3,Vpv4,Ipv4,Vpv5,Ipv5,Vpv6,Ipv6,Vpv7,Ipv7,Vpv8,Ipv8,Vpv9,Ipv9,Vpv10,Ipv10,Vpv11,Ipv11,Vpv12,Ipv12,Vpv13,Ipv13,Vpv14,Ipv14,Vpv15,Ipv15,Vpv16,Ipv16,Vpv17,Ipv17,Vpv18,Ipv18,Vpv19,Ipv19,Vpv20,Ipv20,Vpv21,Ipv21,Vpv22,Ipv22,Vpv23,Ipv23,Vpv24,Ipv24,
 			Istr1,Istr2,Istr3,Istr4,Istr5,Istr6,Istr7,Istr8,Istr9,Istr10,Istr11,Istr12,Istr13,Istr14,Istr15,Istr16,Istr17,Istr18,Istr19,Istr20,Istr21,Istr22,Istr23,Istr24,
-			voltage_of_phase_A_to_B,voltage_of_phase_B_to_C,voltage_of_phase_C_to_A,Phase_voltage_of_phase_A,Phase_voltage_of_phase_B,Phase_voltage_of_phase_C,Current_of_phase_A,Current_of_phase_B,Current_of_phase_C,Frequency_of_phase_A,Frequency_of_phase_B,Frequency_of_phase_C,Active_Power,Grid_Frequency,Internal_temperature,Cumulative_Generation,Daily_Generation,Cabinet_Temperature_2,DSP_Error_Code,DSP_Alarm_Code,PV_String_Fault_Bit,Temperature_Fault_Bit,Slave_DSP_ErrorCode,Slave_DSP_AlarmCode,Total_Generation_Hour,Safety_Code,Work_Mode,Phase,PowerCapacity,RatedLineVoltage,Conn_date
+			voltage_of_phase_A_to_B,voltage_of_phase_B_to_C,voltage_of_phase_C_to_A,Phase_voltage_of_phase_A,Phase_voltage_of_phase_B,Phase_voltage_of_phase_C,Current_of_phase_A,Current_of_phase_B,Current_of_phase_C,Frequency_of_phase_A,Frequency_of_phase_B,Frequency_of_phase_C,Active_Power,Grid_Frequency,Internal_temperature,Cumulative_Generation,Daily_Generation,Cabinet_Temperature_2,DSP_Error_Code,DSP_Alarm_Code,PV_String_Fault_Bit,Temperature_Fault_Bit,Slave_DSP_ErrorCode,Slave_DSP_AlarmCode,Total_Generation_Hour,Safety_Code,Work_Mode,Phase,PowerCapacity,RatedLineVoltage,Conn_date,
+			Ppv1,Ppv2,Ppv3,Ppv4,Ppv5,Ppv6,Ppv7,Ppv8,Ppv9,Ppv10,Ppv11,Ppv12,Istr25,Istr26,Istr27,Istr28,Istr29,Istr30
 		)
 		VALUES
 		<foreach item="l" collection="list" separator=",">
 		(
 			#{l.DP_KEYNO},#{l.DI_NAME},#{l.Vpv1},#{l.Ipv1},#{l.Vpv2},#{l.Ipv2},#{l.Vpv3},#{l.Ipv3},#{l.Vpv4},#{l.Ipv4},#{l.Vpv5},#{l.Ipv5},#{l.Vpv6},#{l.Ipv6},#{l.Vpv7},#{l.Ipv7},#{l.Vpv8},#{l.Ipv8},#{l.Vpv9},#{l.Ipv9},#{l.Vpv10},#{l.Ipv10},#{l.Vpv11},#{l.Ipv11},#{l.Vpv12},#{l.Ipv12},#{l.Vpv13},#{l.Ipv13},#{l.Vpv14},#{l.Ipv14},#{l.Vpv15},#{l.Ipv15},#{l.Vpv16},#{l.Ipv16},#{l.Vpv17},#{l.Ipv17},#{l.Vpv18},#{l.Ipv18},#{l.Vpv19},#{l.Ipv19},#{l.Vpv20},#{l.Ipv20},#{l.Vpv21},#{l.Ipv21},#{l.Vpv22},#{l.Ipv22},#{l.Vpv23},#{l.Ipv23},#{l.Vpv24},#{l.Ipv24},
 			#{l.Istr1},#{l.Istr2},#{l.Istr3},#{l.Istr4},#{l.Istr5},#{l.Istr6},#{l.Istr7},#{l.Istr8},#{l.Istr9},#{l.Istr10},#{l.Istr11},#{l.Istr12},#{l.Istr13},#{l.Istr14},#{l.Istr15},#{l.Istr16},#{l.Istr17},#{l.Istr18},#{l.Istr19},#{l.Istr20},#{l.Istr21},#{l.Istr22},#{l.Istr23},#{l.Istr24},
-			#{l.voltage_of_phase_A_to_B},#{l.voltage_of_phase_B_to_C},#{l.voltage_of_phase_C_to_A},#{l.Phase_voltage_of_phase_A},#{l.Phase_voltage_of_phase_B},#{l.Phase_voltage_of_phase_C},#{l.Current_of_phase_A},#{l.Current_of_phase_B},#{l.Current_of_phase_C},#{l.Frequency_of_phase_A},#{l.Frequency_of_phase_B},#{l.Frequency_of_phase_C},#{l.Active_Power},#{l.Grid_Frequency},#{l.Internal_temperature},#{l.Cumulative_Generation},#{l.Daily_Generation},#{l.Cabinet_Temperature_2},#{l.DSP_Error_Code},#{l.DSP_Alarm_Code},#{l.PV_String_Fault_Bit},#{l.Temperature_Fault_Bit},#{l.Slave_DSP_ErrorCode},#{l.Slave_DSP_AlarmCode},#{l.Total_Generation_Hour},#{l.Safety_Code},#{l.Work_Mode},#{l.Phase},#{l.PowerCapacity},#{l.RatedLineVoltage},#{l.Conn_date}
+			#{l.voltage_of_phase_A_to_B},#{l.voltage_of_phase_B_to_C},#{l.voltage_of_phase_C_to_A},#{l.Phase_voltage_of_phase_A},#{l.Phase_voltage_of_phase_B},#{l.Phase_voltage_of_phase_C},#{l.Current_of_phase_A},#{l.Current_of_phase_B},#{l.Current_of_phase_C},#{l.Frequency_of_phase_A},#{l.Frequency_of_phase_B},#{l.Frequency_of_phase_C},#{l.Active_Power},#{l.Grid_Frequency},#{l.Internal_temperature},#{l.Cumulative_Generation},#{l.Daily_Generation},#{l.Cabinet_Temperature_2},#{l.DSP_Error_Code},#{l.DSP_Alarm_Code},#{l.PV_String_Fault_Bit},#{l.Temperature_Fault_Bit},#{l.Slave_DSP_ErrorCode},#{l.Slave_DSP_AlarmCode},#{l.Total_Generation_Hour},#{l.Safety_Code},#{l.Work_Mode},#{l.Phase},#{l.PowerCapacity},#{l.RatedLineVoltage},#{l.Conn_date},
+			#{l.Ppv1},#{l.Ppv2},#{l.Ppv3},#{l.Ppv4},#{l.Ppv5},#{l.Ppv6},#{l.Ppv7},#{l.Ppv8},#{l.Ppv9},#{l.Ppv10},#{l.Ppv11},#{l.Ppv12},#{l.Istr25},#{l.Istr26},#{l.Istr27},#{l.Istr28},#{l.Istr29},#{l.Istr30}
 		)
 		</foreach>
 	</insert>
 	
 	<!-- 각 데이터 뽑기 -->
 	<select id="select_hourData" resultType="hashmap" parameterType="hashmap">
+		<!-- 2026-12-01: 기간 보기 [시간별 엑셀] — 서버 저장 칸 전부(Istr·Ppv·Fa~Fc·Phase 등 추가), 최대 2000→50000행 -->
 		
 		SELECT *
 		FROM(
-			SELECT DP_KEYNO,
-  DI_NAME,
-  Vpv1,
-  Ipv1,
-  Vpv2,
-  Ipv2,
-  Vpv3,
-  Ipv4,
-  Vpv5,
-  Ipv5,
-  Vpv6,
-  Ipv6,
-  Vpv7,
-  Ipv7,
-  Vpv8,
-  Ipv8,
-  Vpv9,
-  Ipv9,
-  Vpv10,
-  Ipv10,
-  Vpv11,
-  Ipv11,
-  Vpv12,
-  Ipv12,
-  Vpv13,
-  Ipv13,
-  Vpv14,
-  Ipv14,
-  Vpv15,
-  Ipv15,
-  Vpv16,
-  Ipv16,
-  Vpv17,
-  Ipv17,
-  Vpv18,
-  Ipv18,
-  Vpv19,
-  Ipv19,
-  Vpv20,
-  Ipv20,
-  Vpv21,
-  Ipv21,
-  Vpv22,
-  Ipv22,
-  Vpv23,
-  Ipv23,
-  Vpv24,
-  Ipv24,
-  voltage_of_phase_A_to_B,
-  voltage_of_phase_B_to_C,
-  voltage_of_phase_C_to_A,
-  Phase_voltage_of_phase_A,
-  Phase_voltage_of_phase_B,
-  Phase_voltage_of_phase_C,
-  Current_of_phase_A,
-  Current_of_phase_B,
-  Current_of_phase_C,
-  Active_Power,
-  Grid_Frequency,
-  Internal_temperature,
-  Cumulative_Generation,
-  Daily_Generation,
-  Cabinet_Temperature_2,
-  DSP_Error_Code,
-  DSP_Alarm_Code,
-  PV_String_Fault_Bit,
-  Temperature_Fault_Bit,
-  Slave_DSP_ErrorCode,
-  Total_Generation_Hour,
-  Safety_Code,
-  Work_Mode,
-  Conn_date,
-  Ipv3,
-  Vpv4 
+			SELECT DP_KEYNO, DI_NAME,
+			Vpv1, Vpv2, Vpv3, Vpv4, Vpv5, Vpv6, Vpv7, Vpv8, Vpv9, Vpv10, Vpv11, Vpv12,
+			Vpv13, Vpv14, Vpv15, Vpv16, Vpv17, Vpv18, Vpv19, Vpv20, Vpv21, Vpv22, Vpv23, Vpv24,
+			Ipv1, Ipv2, Ipv3, Ipv4, Ipv5, Ipv6, Ipv7, Ipv8, Ipv9, Ipv10, Ipv11, Ipv12,
+			Ipv13, Ipv14, Ipv15, Ipv16, Ipv17, Ipv18, Ipv19, Ipv20, Ipv21, Ipv22, Ipv23, Ipv24,
+			Ppv1, Ppv2, Ppv3, Ppv4, Ppv5, Ppv6, Ppv7, Ppv8, Ppv9, Ppv10, Ppv11, Ppv12,
+			Istr1, Istr2, Istr3, Istr4, Istr5, Istr6, Istr7, Istr8, Istr9, Istr10, Istr11, Istr12,
+			Istr13, Istr14, Istr15, Istr16, Istr17, Istr18, Istr19, Istr20, Istr21, Istr22, Istr23, Istr24,
+			Istr25, Istr26, Istr27, Istr28, Istr29, Istr30, voltage_of_phase_A_to_B, voltage_of_phase_B_to_C, voltage_of_phase_C_to_A, Phase_voltage_of_phase_A, Phase_voltage_of_phase_B, Phase_voltage_of_phase_C,
+			Current_of_phase_A, Current_of_phase_B, Current_of_phase_C, Frequency_of_phase_A, Frequency_of_phase_B, Frequency_of_phase_C, Active_Power, Grid_Frequency, Internal_temperature, Cumulative_Generation, Cabinet_Temperature_2, DSP_Error_Code,
+			DSP_Alarm_Code, PV_String_Fault_Bit, Temperature_Fault_Bit, Slave_DSP_ErrorCode, Slave_DSP_AlarmCode, Total_Generation_Hour, Safety_Code, Work_Mode, Phase, PowerCapacity, RatedLineVoltage,
+			Daily_Generation, Conn_date
 			FROM dy_detail_data
 			WHERE DP_KEYNO = #{type}
 			<if test="searchBeginDate != null and searchBeginDate != ''">
@@ -169,7 +111,7 @@
 	 		]]>
 		 	</if>
 			ORDER BY Conn_date DESC
-			LIMIT 2000
+			LIMIT 50000
 		)A
 		WHERE 1=1
 		<if test="InverterType != null and InverterType != '' and !InverterType.equals('0') and InverterType != 0">
@@ -179,7 +121,18 @@
 			UNION ALL
 			SELECT *
 			FROM(
-				SELECT DP_KEYNO, DI_NAME ,Vpv1 ,Ipv1 ,Vpv2 ,Ipv2 ,Vpv3 ,Ipv4 ,Vpv5 ,Ipv5 ,Vpv6 ,Ipv6 ,Vpv7 ,Ipv7 ,Vpv8 ,Ipv8 ,Vpv9 ,Ipv9 ,Vpv10 ,Ipv10 ,Vpv11 ,Ipv11 ,Vpv12 ,Ipv12 ,Vpv13 ,Ipv13 ,Vpv14 ,Ipv14 ,Vpv15 ,Ipv15 ,Vpv16 ,Ipv16 ,Vpv17 ,Ipv17 ,Vpv18 ,Ipv18 ,Vpv19 ,Ipv19  ,Vpv20  ,Ipv20  ,Vpv21  ,Ipv21  ,Vpv22  ,Ipv22  ,Vpv23  ,Ipv23  ,Vpv24  ,Ipv24  ,voltage_of_phase_A_to_B  ,voltage_of_phase_B_to_C  ,voltage_of_phase_C_to_A  ,Phase_voltage_of_phase_A  ,Phase_voltage_of_phase_B  ,Phase_voltage_of_phase_C  ,Current_of_phase_A  ,Current_of_phase_B  ,Current_of_phase_C  ,Active_Power  ,Grid_Frequency  ,Internal_temperature  ,Cumulative_Generation  ,Daily_Generation  ,Cabinet_Temperature_2  ,DSP_Error_Code  ,DSP_Alarm_Code  ,PV_String_Fault_Bit  ,Temperature_Fault_Bit  ,Slave_DSP_ErrorCode  ,Total_Generation_Hour  ,Safety_Code  ,Work_Mode  , DATE_FORMAT(Conn_date,'%Y-%m-%d %H:00') as Conn_date  ,Ipv3  ,Vpv4 
+				SELECT DP_KEYNO, DI_NAME,
+				Vpv1, Vpv2, Vpv3, Vpv4, Vpv5, Vpv6, Vpv7, Vpv8, Vpv9, Vpv10, Vpv11, Vpv12,
+				Vpv13, Vpv14, Vpv15, Vpv16, Vpv17, Vpv18, Vpv19, Vpv20, Vpv21, Vpv22, Vpv23, Vpv24,
+				Ipv1, Ipv2, Ipv3, Ipv4, Ipv5, Ipv6, Ipv7, Ipv8, Ipv9, Ipv10, Ipv11, Ipv12,
+				Ipv13, Ipv14, Ipv15, Ipv16, Ipv17, Ipv18, Ipv19, Ipv20, Ipv21, Ipv22, Ipv23, Ipv24,
+				Ppv1, Ppv2, Ppv3, Ppv4, Ppv5, Ppv6, Ppv7, Ppv8, Ppv9, Ppv10, Ppv11, Ppv12,
+				Istr1, Istr2, Istr3, Istr4, Istr5, Istr6, Istr7, Istr8, Istr9, Istr10, Istr11, Istr12,
+				Istr13, Istr14, Istr15, Istr16, Istr17, Istr18, Istr19, Istr20, Istr21, Istr22, Istr23, Istr24,
+				Istr25, Istr26, Istr27, Istr28, Istr29, Istr30, voltage_of_phase_A_to_B, voltage_of_phase_B_to_C, voltage_of_phase_C_to_A, Phase_voltage_of_phase_A, Phase_voltage_of_phase_B, Phase_voltage_of_phase_C,
+				Current_of_phase_A, Current_of_phase_B, Current_of_phase_C, Frequency_of_phase_A, Frequency_of_phase_B, Frequency_of_phase_C, Active_Power, Grid_Frequency, Internal_temperature, Cumulative_Generation, Cabinet_Temperature_2, DSP_Error_Code,
+				DSP_Alarm_Code, PV_String_Fault_Bit, Temperature_Fault_Bit, Slave_DSP_ErrorCode, Slave_DSP_AlarmCode, Total_Generation_Hour, Safety_Code, Work_Mode, Phase, PowerCapacity, RatedLineVoltage,
+				Daily_Generation, DATE_FORMAT(Conn_date,'%Y-%m-%d %H:00') as Conn_date
 				FROM dy_inverter_data
 				WHERE DP_KEYNO = #{type}
 		 		AND	DATE(Conn_date) 	=	DATE(now())

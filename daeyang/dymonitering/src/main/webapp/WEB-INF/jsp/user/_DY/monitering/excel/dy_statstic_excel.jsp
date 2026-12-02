@@ -226,6 +226,12 @@ br      {mso-data-placement:same-cell;}
              <th>Istr22</th>
              <th>Istr23</th>
              <th>Istr24</th>
+             <th>Istr25</th>
+             <th>Istr26</th>
+             <th>Istr27</th>
+             <th>Istr28</th>
+             <th>Istr29</th>
+             <th>Istr30</th>
              <th>Ppv1</th>
              <th>Ppv2</th>
              <th>Ppv3</th>
@@ -359,6 +365,12 @@ br      {mso-data-placement:same-cell;}
 	              <td class="tdName">${result.Istr22}</td>
 	              <td class="tdName">${result.Istr23}</td>
 	              <td class="tdName">${result.Istr24}</td>
+	              <td class="tdName">${result.Istr25}</td>
+	              <td class="tdName">${result.Istr26}</td>
+	              <td class="tdName">${result.Istr27}</td>
+	              <td class="tdName">${result.Istr28}</td>
+	              <td class="tdName">${result.Istr29}</td>
+	              <td class="tdName">${result.Istr30}</td>
 	              <td class="tdName">${result.Ppv1}</td>
 	              <td class="tdName">${result.Ppv2}</td>
 	              <td class="tdName">${result.Ppv3}</td>

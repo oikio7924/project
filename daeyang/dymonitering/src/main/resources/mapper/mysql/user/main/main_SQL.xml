@@ -239,9 +239,17 @@
 			THEN A.Daily_Generation
 			ELSE ROUND(A.Cumulative_Generation - M.min_gen, 2)
 		END AS Daily_Generation,
-		A.Cumulative_Generation,
-		A.Active_Power,
-		A.Work_Mode,
+		-- 2026-12-01: 당일 보기 [시간별 엑셀]도 이 조회를 씀 → 서버 저장 칸 전부 (화면은 일부 칸만 씀)
+		A.Vpv1, A.Vpv2, A.Vpv3, A.Vpv4, A.Vpv5, A.Vpv6, A.Vpv7, A.Vpv8, A.Vpv9, A.Vpv10, A.Vpv11, A.Vpv12,
+		A.Vpv13, A.Vpv14, A.Vpv15, A.Vpv16, A.Vpv17, A.Vpv18, A.Vpv19, A.Vpv20, A.Vpv21, A.Vpv22, A.Vpv23, A.Vpv24,
+		A.Ipv1, A.Ipv2, A.Ipv3, A.Ipv4, A.Ipv5, A.Ipv6, A.Ipv7, A.Ipv8, A.Ipv9, A.Ipv10, A.Ipv11, A.Ipv12,
+		A.Ipv13, A.Ipv14, A.Ipv15, A.Ipv16, A.Ipv17, A.Ipv18, A.Ipv19, A.Ipv20, A.Ipv21, A.Ipv22, A.Ipv23, A.Ipv24,
+		A.Ppv1, A.Ppv2, A.Ppv3, A.Ppv4, A.Ppv5, A.Ppv6, A.Ppv7, A.Ppv8, A.Ppv9, A.Ppv10, A.Ppv11, A.Ppv12,
+		A.Istr1, A.Istr2, A.Istr3, A.Istr4, A.Istr5, A.Istr6, A.Istr7, A.Istr8, A.Istr9, A.Istr10, A.Istr11, A.Istr12,
+		A.Istr13, A.Istr14, A.Istr15, A.Istr16, A.Istr17, A.Istr18, A.Istr19, A.Istr20, A.Istr21, A.Istr22, A.Istr23, A.Istr24,
+		A.Istr25, A.Istr26, A.Istr27, A.Istr28, A.Istr29, A.Istr30, A.voltage_of_phase_A_to_B, A.voltage_of_phase_B_to_C, A.voltage_of_phase_C_to_A, A.Phase_voltage_of_phase_A, A.Phase_voltage_of_phase_B, A.Phase_voltage_of_phase_C,
+		A.Current_of_phase_A, A.Current_of_phase_B, A.Current_of_phase_C, A.Frequency_of_phase_A, A.Frequency_of_phase_B, A.Frequency_of_phase_C, A.Active_Power, A.Grid_Frequency, A.Internal_temperature, A.Cumulative_Generation, A.Cabinet_Temperature_2, A.DSP_Error_Code,
+		A.DSP_Alarm_Code, A.PV_String_Fault_Bit, A.Temperature_Fault_Bit, A.Slave_DSP_ErrorCode, A.Slave_DSP_AlarmCode, A.Total_Generation_Hour, A.Safety_Code, A.Work_Mode, A.Phase, A.PowerCapacity, A.RatedLineVoltage,
 		A.Conn_date
 		FROM dy_inverter_data A
 		<![CDATA[ 
@@ -322,6 +330,9 @@
 		Istr1, Istr2, Istr3, Istr4, Istr5, Istr6, Istr7, Istr8, Istr9, Istr10,
 		Istr11, Istr12, Istr13, Istr14, Istr15, Istr16, Istr17, Istr18, Istr19, Istr20,
 		Istr21, Istr22, Istr23, Istr24,
+		-- 2026-12-01: 서버 저장 칸 전부 (상세보기 엑셀도 이 조회를 씀)
+		Istr25, Istr26, Istr27, Istr28, Istr29, Istr30,
+		Ppv1, Ppv2, Ppv3, Ppv4, Ppv5, Ppv6, Ppv7, Ppv8, Ppv9, Ppv10, Ppv11, Ppv12,
 		voltage_of_phase_A_to_B, voltage_of_phase_B_to_C, voltage_of_phase_C_to_A,
 		Phase_voltage_of_phase_A, Phase_voltage_of_phase_B, Phase_voltage_of_phase_C,
 		Current_of_phase_A, Current_of_phase_B, Current_of_phase_C,
