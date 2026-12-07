@@ -93,6 +93,7 @@ const SHEETS = [
       { f: 'sw_version', label: 'SW 버전', help: 'SW 버전 메뉴의 번호 (예: 12 = sw_v12)' },
       { f: 'made_date', label: '제조일', type: 'date' },
       { f: 'install_date', label: '설치일', type: 'date' },
+      { f: 'removed_date', label: '회수일', type: 'date' },
       { f: 'status', label: '장비 상태', type: 'select', opts: ['', '사용중', '회수', '폐기', '미사용'] },
       { f: 'ctn', label: 'LTE·CTN' },
       { f: 'imei', label: 'IMEI', hidden: true },

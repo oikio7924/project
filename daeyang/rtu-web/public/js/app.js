@@ -102,6 +102,8 @@ document.addEventListener('keydown', e => {
 const plantPick = p => ({ type: 'plant', plant: p, label: plantLabel(p) });
 const statusTag = p => (p.status !== 'Y' ? `<span class="tag ${esc(p.status)}">${esc(STATUS[p.status] || p.status)}</span>` : '');
 const linkedText = r => (r.linked_plants || []).map(v => { const p = plantByValue(v); const l = (r.link_labels || {})[v]; return (p ? p.name : v) + (l ? ` (${l})` : ''); }).join(', ');
+// 예전에 연결됐다가 해제(회수·교체)된 발전소: "광산 3호 (2026-12-03 해제)"
+const pastText = r => (r.past_links || []).map(x => { const p = plantByValue(x.plant_id); return `${p ? p.name : x.plant_id} (${x.unlinked_at} 해제)`; }).join(', ');
 // 그 메뉴의 행이 있는 발전소만, 건수와 함께 (세팅출고·작업장애)
 function plantsWithRows(rows, unit) {
   return S.lookups.plants.map(p => ({ p, n: rows.filter(r => rowInPlant(r, p)).length })).filter(x => x.n)
@@ -123,16 +125,16 @@ const SEEK = {
   device: {
     placeholder: 'S/N, 발전소 이름, CTN으로 장비를 찾아주세요', picked: '장비 선택됨', empty: '맞는 장비가 없습니다.',
     // S/N만 미리 적어 둔 빈 행은 목록에서 뺌
-    items: rows => rows.filter(r => (r.linked_plants || []).length || r.status || r.made_date || r.install_date || r.ctn || r.note)
+    items: rows => rows.filter(r => (r.linked_plants || []).length || (r.past_links || []).length || r.status || r.made_date || r.install_date || r.ctn || r.note)
       .map(r => {
-        const label = `${r.serial_no || 'S/N 없음'} · ${linkedText(r) || '연결 발전소 없음'}`;
+        const label = `${r.serial_no || 'N/A'} · ${linkedText(r) || pastText(r) || '연결 발전소 없음'}`;
         return { label, sub: [r.status, r.ctn].filter(Boolean).join(' · '), find: [r.device_id, r.legacy_site].join(' '), pick: { type: 'row', id: r.device_id, label } };
       }),
   },
   router: {
     placeholder: 'CTN, 일련번호, 발전소 이름으로 라우터를 찾아주세요', picked: '라우터 선택됨', empty: '맞는 라우터가 없습니다.',
     items: rows => rows.map(r => {
-      const label = `${r.ctn || r.router_id} · ${linkedText(r) || '설치처 없음'}`;
+      const label = `${r.ctn || r.router_id} · ${linkedText(r) || pastText(r) || '설치처 없음'}`;
       return { label, sub: [r.modem, r.serial_no, r.status].filter(Boolean).join(' · '), find: [r.router_id, r.imei, r.usim_no, r.lte_ip, r.legacy_site].join(' '), pick: { type: 'row', id: r.router_id, label } };
     }),
   },
@@ -163,7 +165,7 @@ function seekBox(box, { conf, rows = [], onChange }) {
   // 앞의 돋보기: 여기가 검색 칸이라는 표시 (2026-11-13 사용자 요청)
   box.innerHTML = `<div class="seek-in">
       <svg class="seek-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><line x1="16.2" y1="16.2" x2="21" y2="21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <input autocomplete="off" title="글자를 치면 표가 바로 걸러집니다 · ↑↓ 고르기 · Enter 선택 · Esc 닫기" placeholder="${esc(conf.placeholder)}" value="${esc(sel ? sel.label : S.q)}">
+      <input autocomplete="off" title="글자를 치고 Enter = 친 글자 그대로 검색 · 목록에서 클릭하거나 ↓로 고르고 Enter = 그것만 보기 · Esc 닫기" placeholder="${esc(conf.placeholder)}" value="${esc(sel ? sel.label : S.q)}">
       ${sel ? `<span class="seek-tag">${esc(conf.picked)}</span>` : ''}
       <button type="button" class="seek-x" title="검색 지우기" ${sel || S.q ? '' : 'hidden'}>×</button>
     </div><div class="combo-list" hidden></div>`;
@@ -177,7 +179,8 @@ function seekBox(box, { conf, rows = [], onChange }) {
   const draw = () => {
     const q = squash(S.seekPick ? '' : input.value);
     items = all.filter(it => !q || squash(`${it.label} ${it.sub || ''} ${it.find || ''}`).includes(q)).slice(0, 200);
-    active = items.length ? Math.max(0, Math.min(active, items.length - 1)) : -1;
+    // active = -1: 아무것도 안 고른 상태 (Enter = 친 글자 그대로 검색). ↓로 고르거나 클릭해야 그 항목만 보여 준다 (2026-12-07)
+    active = items.length ? Math.max(-1, Math.min(active, items.length - 1)) : -1;
     list.innerHTML = items.length
       ? items.map((it, i) => `<div class="combo-item ${i === active ? 'on' : ''}" data-i="${i}">${esc(it.label)}${it.tag ? ' ' + it.tag : ''}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</div>`).join('')
       : `<div class="combo-empty">${esc(conf.empty)} Enter는 글자 그대로 검색합니다.</div>`;
@@ -194,18 +197,18 @@ function seekBox(box, { conf, rows = [], onChange }) {
     onChange(true);
   };
   input.onfocus = () => { if (S.seekPick) input.select(); };
-  input.onclick = () => { if (list.hidden) { active = 0; draw(); } };
+  input.onclick = () => { if (list.hidden) { active = -1; draw(); } };
   input.oninput = () => {
     if (S.seekPick) { S.seekPick = null; box.querySelector('.seek-tag')?.remove(); }
     S.q = input.value;
     clear.hidden = !S.q;
-    active = 0;
+    active = -1;
     draw();
     onChange(false);
   };
   input.onkeydown = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) { active = 0; draw(); } else { active = Math.min(active + 1, items.length - 1); draw(); } }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!list.hidden) { active = Math.max(active - 1, 0); draw(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!list.hidden) { active = Math.max(active - 1, -1); draw(); } } // 맨 위에서 ↑ = 고른 것 없음으로
     else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && active >= 0 && items.length) pick(active); else close(); }
     else if (e.key === 'Escape') { if (!list.hidden) e.preventDefault(); close(); } // 목록이 열려 있으면 목록만 닫음(창은 그대로)
   };
@@ -219,15 +222,18 @@ function seekBox(box, { conf, rows = [], onChange }) {
 function rowInPlant(r, p) {
   if (r.keyno != null && String(r.keyno) === String(p.keyno)) return true;
   if (p.plant_id && r.plant_id === p.plant_id) return true;
-  if (Array.isArray(r.linked_plants)) return r.linked_plants.some(v => v === p.value || (p.plant_id && v === p.plant_id));
+  if (Array.isArray(r.linked_plants) && r.linked_plants.some(v => v === p.value || (p.plant_id && v === p.plant_id))) return true;
+  // 예전에 그 발전소에 있다가 해제된 장비·라우터도 그 발전소 행으로 본다 (회수 이력 확인용)
+  if (p.plant_id && (r.past_links || []).some(x => x.plant_id === p.plant_id)) return true;
   return false;
 }
 
 // ─── 시트 표 ─────────────────────────────────────────────────────────────
 function cellText(col, row) {
   let v = row[col.f];
-  // 연결 발전소: 이름 뒤에 연결 구분 (예: "민정, 영자, 재두 태양광 발전소 (민정)")
-  if (Array.isArray(v)) v = v.map(p => { const pl = plantByValue(p); const l = (row.link_labels || {})[p]; return (pl ? pl.name : p) + (l ? ` (${l})` : ''); }).join(', ');
+  // 연결 발전소: 이름 뒤에 연결 구분 (예: "민정, 영자, 재두 태양광 발전소 (민정)"), 해제된 발전소는 뒤에 "(날짜 해제)"
+  if (Array.isArray(v)) v = [v.map(p => { const pl = plantByValue(p); const l = (row.link_labels || {})[p]; return (pl ? pl.name : p) + (l ? ` (${l})` : ''); }).join(', '), pastText(row)].filter(Boolean).join(', ');
+  else if (col.f === 'serial_no' && S.active === 'device' && !v) v = 'N/A';
   else if (col.map) v = col.map[v] ?? v;
   else if (col.type === 'plant') { const pl = plantByValue(v); v = pl ? pl.keyno : v; }
   return v ?? '';
@@ -325,6 +331,12 @@ function rowHtml(s, cols, r, i) {
   return `<tr data-i="${i}" class="${off ? 'off' : ''}">${cols.map(c => {
     const t = cellText(c, r);
     if (c.f === 'DPP_STATUS') return `<td><span class="tag ${esc(r.DPP_STATUS)}">${esc(t)}</span></td>`;
+    // 해제된 발전소·S/N 없는 장비(N/A)는 흐린 글씨
+    if (c.type === 'plants' && (r.past_links || []).length) {
+      const now = linkedText(r);
+      return `<td title="${esc(t)}">${esc(now)}${now ? ', ' : ''}<span class="pastnote">${esc(pastText(r))}</span></td>`;
+    }
+    if (c.f === 'serial_no' && s.key === 'device' && !r.serial_no) return `<td><span class="pastnote">N/A</span></td>`;
     return `<td class="${c.f === 'DPP_NAME' ? 'name' : ''}" title="${esc(t)}">${esc(t)}</td>`;
   }).join('')}</tr>`;
 }
@@ -337,7 +349,7 @@ function options(list, value, blank = true) {
     list.map(o => `<option value="${esc(o.v)}" ${String(o.v) === String(value ?? '') ? 'selected' : ''}>${esc(o.l)}</option>`).join('');
 }
 const plantOptions = v => options(S.lookups.plants.map(p => ({ v: p.value, l: plantLabel(p) + (p.status !== 'Y' ? ` (${STATUS[p.status] || p.status})` : '') })), v);
-const deviceOptions = v => options(S.lookups.devices.map(d => ({ v: d.device_id, l: `${d.device_id} · ${d.serial_no || 'S/N 없음'}${d.status ? ' · ' + d.status : ''}` })), v);
+const deviceOptions = v => options(S.lookups.devices.map(d => ({ v: d.device_id, l: `${d.device_id} · ${d.serial_no || 'N/A'}${d.status ? ' · ' + d.status : ''}` })), v);
 function versionsSorted() {
   return [...(S.lookups.hwVersions || [])].sort((a, b) => (b.is_current - a.is_current) || b.prefix.localeCompare(a.prefix));
 }
@@ -354,10 +366,10 @@ function serialPartsHtml(name, hidden) {
       <input type="hidden" name="${name}" value="DR-${yy}-${hw}-${no}">
       <div class="help" data-serial-help></div></div>`;
 }
-// 장비이력 새 행: S/N 세 칸 + "S/N 없음" (전임자가 설치해 S/N이 없는 기존 장비를 등록할 때. 다음 번호를 쓰지 않는다)
+// 장비이력 새 행: S/N 세 칸 + "N/A" (전임자가 설치해 S/N이 없는 기존 장비를 등록할 때. 다음 번호를 쓰지 않는다)
 function serialFieldHtml() {
   return `<div class="field w2"><label>S/N</label>${serialPartsHtml('serial_no')}
-    <label class="check" style="margin-top:6px;font-weight:normal"><input type="checkbox" data-no-serial> S/N 없음 (전임자 설치 기존 장비 등)</label>
+    <label class="check" style="margin-top:6px;font-weight:normal"><input type="checkbox" data-no-serial> N/A — S/N이 없는 장비 (전임자가 설치한 기존 장비 등)</label>
     <div class="help">체크하면 S/N 없이 저장하고 다음 번호를 쓰지 않습니다.</div></div>`;
 }
 function bindNoSerial(form) {
@@ -654,17 +666,23 @@ async function plantLinksFill(row) {
   try {
     const [dev, rt] = await Promise.all([loadRows('device', true), loadRows('router', true)]);
     const mine = r => (r.linked_plants || []).includes(row.plant_id);
+    // 예전에 이 발전소에 있다가 해제(회수·교체)된 장비·라우터: 흐리게, 지금 연결된 것 아래에
+    const gone = r => (r.past_links || []).find(x => x.plant_id === row.plant_id);
     const label = r => (r.link_labels || {})[row.plant_id] || '';
+    const devItem = r => ({ key: 'device', r, kind: r.device_type || 'RTU', id: r.device_id, no: r.serial_no || 'N/A', date: r.install_date });
+    const rtItem = r => ({ key: 'router', r, kind: '라우터', id: r.router_id, no: r.ctn || r.serial_no || '', date: r.installed_at });
     const items = [
-      ...dev.filter(mine).map(r => ({ key: 'device', r, kind: r.device_type || 'RTU', id: r.device_id, no: r.serial_no || 'S/N 없음', date: r.install_date })),
-      ...rt.filter(mine).map(r => ({ key: 'router', r, kind: '라우터', id: r.router_id, no: r.ctn || r.serial_no || '', date: r.installed_at })),
+      ...dev.filter(mine).map(devItem),
+      ...rt.filter(mine).map(rtItem),
+      ...dev.filter(gone).map(r => ({ ...devItem(r), gone: gone(r).unlinked_at })),
+      ...rt.filter(gone).map(r => ({ ...rtItem(r), gone: gone(r).unlinked_at })),
     ];
     if (!items.length) { box.innerHTML = '<div class="empty">연결된 장비·라우터가 없습니다.</div>'; return; }
     box.innerHTML = `<div class="panel"><div class="tablewrap" style="max-height:none"><table class="links">
-      <thead><tr><th>구분</th><th>ID</th><th>S/N · CTN</th><th>연결 구분</th><th>상태</th><th>설치일</th><th>비고</th></tr></thead>
-      <tbody>${items.map((x, i) => `<tr data-link="${i}">
+      <thead><tr><th>구분</th><th>ID</th><th>S/N · CTN</th><th>연결 구분</th><th>상태</th><th>설치일</th><th>회수일</th><th>비고</th></tr></thead>
+      <tbody>${items.map((x, i) => `<tr data-link="${i}" class="${x.gone ? 'past' : ''}">
         <td>${esc(x.kind)}</td><td>${esc(x.id)}</td><td>${esc(x.no)}</td><td>${esc(label(x.r))}</td>
-        <td>${esc(x.r.status)}</td><td>${esc(x.date)}</td><td class="note">${esc(x.r.note)}</td></tr>`).join('')}</tbody>
+        <td>${esc(x.r.status)}</td><td>${esc(x.date)}</td><td>${esc(x.gone || '')}</td><td class="note">${esc(x.r.note)}</td></tr>`).join('')}</tbody>
     </table></div></div>`;
     const reopen = async () => {
       const plants = await loadRows('plant', true);

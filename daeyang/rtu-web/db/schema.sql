@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS rtm_device (
   sw_version     VARCHAR(50)  NULL     COMMENT '설치된 SW 버전 (예: 7.1, 8.0, 9.0)',
   made_date      DATE         NULL     COMMENT '제조일',
   install_date   DATE         NULL     COMMENT '현장 설치일',
+  removed_date   DATE         NULL     COMMENT '회수일 (현장에서 떼어 온 날), 사용 중·미설치 장비는 빈칸',
   status         VARCHAR(20)  NULL     COMMENT '장비 상태: 사용중/회수/폐기/미사용',
   ctn            VARCHAR(20)  NULL     COMMENT 'LTE 동글 CTN(전화번호), 동글 사용 장비만',
   imei           VARCHAR(30)  NULL     COMMENT 'LTE 동글 IMEI',

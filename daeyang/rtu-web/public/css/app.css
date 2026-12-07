@@ -43,6 +43,9 @@ tbody tr{cursor:pointer}
 tbody tr:hover{background:#f5faff}
 tr.off td{color:#a0aab5}
 tr.off td.name{text-decoration:line-through;color:var(--red)}
+/* 해제(회수·교체)된 연결, S/N 없는 장비(N/A): 흐린 글씨 */
+.pastnote{color:#a0aab5}
+table.links tr.past td,table.links tr.past td.note{color:#a0aab5}
 .empty{padding:40px;text-align:center;color:var(--m)}
 .linkhead{margin:18px 0 8px;font-size:12px}
 .linkhead small{margin-left:6px;font-weight:normal;color:var(--m);font-size:10px}

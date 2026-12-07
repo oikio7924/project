@@ -366,6 +366,20 @@ async function linkLabels(db, kind) {
   return out;
 }
 
+// 예전에 연결됐다가 해제(회수·교체)된 발전소: "plant_id|해제일" 목록 (최근 해제 먼저)
+const pastLinksSql = (table, col) => `
+        (SELECT GROUP_CONCAT(CONCAT(z.plant_id, '|', z.unlinked_at) ORDER BY z.unlinked_at DESC) FROM ${table} z
+          WHERE z.${col} = t.${col} AND z.unlinked_at IS NOT NULL) AS past_links`;
+
+// linked_plants = 지금 연결된 발전소 ID 배열, past_links = [{ plant_id, unlinked_at }] (지금 다시 연결된 곳은 뺌)
+function splitLinks(r) {
+  const linked = r.linked_plants ? r.linked_plants.split(',') : [];
+  const past = (r.past_links ? r.past_links.split(',') : [])
+    .map(s => { const [plant_id, unlinked_at] = s.split('|'); return { plant_id, unlinked_at }; })
+    .filter(x => !linked.includes(x.plant_id));
+  return { linked_plants: linked, past_links: past };
+}
+
 const PLANT_JOIN = `
   LEFT JOIN rtm_plant rp ON rp.plant_id = t.plant_id
   LEFT JOIN dy_power_plant dp ON dp.DPP_KEYNO = rp.dpp_keyno`;
@@ -385,7 +399,7 @@ async function listSheet(db, key) {
                        ORDER BY ${linkLabel('y')} IS NULL, ${linkLabel('y')}, rt.router_id SEPARATOR ', ')
                 FROM rtm_router_plant y JOIN rtm_router rt ON rt.router_id = y.router_id
                WHERE y.plant_id = r.plant_id AND y.unlinked_at IS NULL) AS router_ctn,
-             (SELECT GROUP_CONCAT(CONCAT(IFNULL(dv.serial_no, 'S/N 없음'), IFNULL(CONCAT(' (', ${linkLabel('x')}, ')'), ''))
+             (SELECT GROUP_CONCAT(CONCAT(IFNULL(dv.serial_no, 'N/A'), IFNULL(CONCAT(' (', ${linkLabel('x')}, ')'), ''))
                        ORDER BY ${linkLabel('x')} IS NULL, ${linkLabel('x')}, dv.device_id SEPARATOR ', ')
                 FROM rtm_device_plant x JOIN rtm_device dv ON dv.device_id = x.device_id
                WHERE x.plant_id = r.plant_id AND x.unlinked_at IS NULL) AS device_sns
@@ -406,17 +420,19 @@ async function listSheet(db, key) {
            FROM rtm_router_plant y JOIN rtm_plant p ON p.plant_id = y.plant_id JOIN dy_power_plant d ON d.DPP_KEYNO = p.dpp_keyno
           WHERE y.router_id = t.router_id AND y.unlinked_at IS NULL) AS plant_name,
         (SELECT GROUP_CONCAT(y.plant_id ORDER BY y.plant_id) FROM rtm_router_plant y
-          WHERE y.router_id = t.router_id AND y.unlinked_at IS NULL) AS linked_plants
+          WHERE y.router_id = t.router_id AND y.unlinked_at IS NULL) AS linked_plants,
+        ${pastLinksSql('rtm_router_plant', 'router_id')}
       FROM rtm_router t ORDER BY t.router_id`);
     const labels = await linkLabels(db, 'router');
-    return rows.map(r => ({ ...r, linked_plants: r.linked_plants ? r.linked_plants.split(',') : [], link_labels: labels[r.router_id] || {} }));
+    return rows.map(r => ({ ...r, ...splitLinks(r), link_labels: labels[r.router_id] || {} }));
   }
   if (key === 'swver') return (await db.query('SELECT * FROM rtm_sw_version ORDER BY CAST(SUBSTRING(code, 5) AS UNSIGNED)'))[0];
   if (key === 'device') {
     const [rows] = await db.query(`
       SELECT t.*,
         (SELECT GROUP_CONCAT(x.plant_id ORDER BY x.plant_id) FROM rtm_device_plant x
-          WHERE x.device_id = t.device_id AND x.unlinked_at IS NULL) AS linked_plants
+          WHERE x.device_id = t.device_id AND x.unlinked_at IS NULL) AS linked_plants,
+        ${pastLinksSql('rtm_device_plant', 'device_id')}
       FROM rtm_device t
       ORDER BY (t.serial_no IS NULL OR t.serial_no = ''),
         (CONCAT_WS('', t.board_type, t.sw_version, t.made_date, t.install_date, t.status, t.ctn, t.note) = ''
@@ -425,7 +441,7 @@ async function listSheet(db, key) {
     // 정렬 (2026-11-18): S/N(DR-연도-버전-순번 = 만든 순서) 큰 번호부터. 번호만 미리 잡아 둔 빈 행(보드·SW·날짜·상태·CTN·비고·연결 모두 없음)은
     // 그 아래, S/N 없는 장비는 맨 아래
     const labels = await linkLabels(db, 'device');
-    return rows.map(r => ({ ...r, linked_plants: r.linked_plants ? r.linked_plants.split(',') : [], link_labels: labels[r.device_id] || {} }));
+    return rows.map(r => ({ ...r, ...splitLinks(r), link_labels: labels[r.device_id] || {} }));
   }
   const [rows] = await db.query(`
     SELECT t.*, dp.DPP_NAME AS plant_name, rp.dpp_keyno AS keyno
@@ -732,6 +748,22 @@ async function syncLinks(conn, req, kind, id, plantValues, { addOnly = false, la
 }
 const syncDeviceLinks = (conn, req, id, plants, labels) => syncLinks(conn, req, 'device', id, plants, { labels });
 
+// 회수일이 있으면 그 장비·라우터의 연결을 회수일로 해제한다 (2026-12-07)
+//   지금 연결 중인 것 + 이번 저장에서 방금(오늘 날짜로) 해제된 것 → 해제일 = 회수일
+const REMOVED_COL = { device: { owner: 'rtm_device', date: 'removed_date' }, router: { owner: 'rtm_router', date: 'removed_at' } };
+async function closeLinksOnRemove(conn, req, kind, id) {
+  const { table, col } = LINKS[kind];
+  const { owner, date } = REMOVED_COL[kind];
+  const [[o]] = await conn.query(`SELECT DATE_FORMAT(${date}, '%Y-%m-%d') AS d FROM ${owner} WHERE ${col} = ?`, [id]);
+  if (!o || !o.d) return;
+  const [cur] = await conn.query(
+    `SELECT plant_id FROM ${table} WHERE ${col} = ? AND (unlinked_at IS NULL OR (unlinked_at = CURDATE() AND unlinked_at <> ?))`, [id, o.d]);
+  if (!cur.length) return;
+  const plants = cur.map(c => c.plant_id);
+  await conn.query(`UPDATE ${table} SET unlinked_at = ? WHERE ${col} = ? AND plant_id IN (?)`, [o.d, id, plants]);
+  await logChange(conn, req, table, id, 'update', { plants }, { plants: [], unlinked_at: o.d });
+}
+
 // 세팅출고 RTU 칸에서 "새 RTU 만들기"를 고른 경우
 async function resolveNewDevice(conn, req, data, plantId) {
   const m = data.device_id && NEW_DEVICE_RE.exec(data.device_id);
@@ -785,6 +817,7 @@ router.post('/api/sheets/:key', needLogin, errHandler(async (req, res) => {
       for (const k of Object.keys(extra)) if (extra[k] === null) delete extra[k];
       const dev = await createNewDevice(conn, req, data.serial_no, null, extra);
       await syncDeviceLinks(conn, req, dev.device_id, body.linked_plants, body.link_labels);
+      await closeLinksOnRemove(conn, req, 'device', dev.device_id);
       return { id: dev.device_id, serial_no: dev.serial_no };
     }
     if (key === 'device') await checkSerialFree(conn, data.serial_no, null);
@@ -794,6 +827,7 @@ router.post('/api/sheets/:key', needLogin, errHandler(async (req, res) => {
     await logChange(conn, req, sheet.table, id, 'insert', null, row);
     if (key === 'device') await syncDeviceLinks(conn, req, id, body.linked_plants, body.link_labels);
     if (key === 'router') await syncLinks(conn, req, 'router', id, body.linked_plants, { labels: body.link_labels });
+    if (key === 'device' || key === 'router') await closeLinksOnRemove(conn, req, key, id);
     if (key === 'hwver' && String(row.is_current) === '1') await setCurrentVersion(conn, id);
     return { id, serial_no: row.serial_no || (newDev && newDev.serial_no) || undefined };
   });
@@ -822,6 +856,7 @@ router.put('/api/sheets/:key/:id', needLogin, errHandler(async (req, res) => {
     }
     if (key === 'device' && Array.isArray(body.linked_plants)) await syncDeviceLinks(conn, req, req.params.id, body.linked_plants, body.link_labels);
     if (key === 'router' && Array.isArray(body.linked_plants)) await syncLinks(conn, req, 'router', req.params.id, body.linked_plants, { labels: body.link_labels });
+    if (key === 'device' || key === 'router') await closeLinksOnRemove(conn, req, key, req.params.id);
   });
   res.json({ ok: true });
 }));
@@ -864,6 +899,10 @@ router.get('/api/logs', needLogin, errHandler(async (req, res) => {
     if (plant) {
       or.push("(table_name = 'rtm_plant' AND row_key = ?)", 'after_json LIKE ?', 'before_json LIKE ?');
       args.push(plant, `%"${plant}"%`, `%"${plant}"%`);
+      // 장비·라우터 자체 수정 기록(상태·비고 등)도: 이 발전소에 연결됐던(지금·예전) 장비·라우터 (변경 이력 메뉴의 발전소 이름과 같은 기준, 2026-12-07)
+      or.push("(table_name = 'rtm_device' AND row_key IN (SELECT device_id FROM rtm_device_plant WHERE plant_id = ?))",
+        "(table_name = 'rtm_router' AND row_key IN (SELECT router_id FROM rtm_router_plant WHERE plant_id = ?))");
+      args.push(plant, plant);
     }
     if (!or.length) throw badRequest('발전소 값이 올바르지 않습니다.');
     where.push('(' + or.join(' OR ') + ')');
@@ -902,9 +941,9 @@ async function addPlantNames(db, rows) {
   const byPlant = new Map(plants.map(p => [p.plant_id, p]));
   const [dpp] = await db.query('SELECT DPP_KEYNO, DPP_NAME FROM dy_power_plant');
   const byKeyno = new Map(dpp.map(d => [String(d.DPP_KEYNO), d.DPP_NAME]));
-  // 장비·라우터 자체 수정은 지금 연결된 발전소로
-  const [devLinks] = await db.query('SELECT device_id AS id, plant_id FROM rtm_device_plant WHERE unlinked_at IS NULL');
-  const [rtLinks] = await db.query('SELECT router_id AS id, plant_id FROM rtm_router_plant WHERE unlinked_at IS NULL');
+  // 장비·라우터 자체 수정은 연결됐던 발전소(지금·예전 모두)로 — 회수한 장비 기록도 그 발전소 이력에 남게 (2026-12-07)
+  const [devLinks] = await db.query('SELECT device_id AS id, plant_id FROM rtm_device_plant');
+  const [rtLinks] = await db.query('SELECT router_id AS id, plant_id FROM rtm_router_plant');
   const linksOf = list => list.reduce((m, l) => m.set(l.id, [...(m.get(l.id) || []), l.plant_id]), new Map());
   const devMap = linksOf(devLinks);
   const rtMap = linksOf(rtLinks);
