@@ -604,6 +604,7 @@ function openPlant(row, tab = 'rtm') {
   const tabs = m.querySelectorAll('[data-pt]');
   const go = name => {
     tabs.forEach(x => x.classList.toggle('on', x.dataset.pt === name));
+    m.classList.toggle('logmode', name === 'log'); // 변경 이력 탭: 창은 고정 높이, 표 안에서만 세로 스크롤
     ({ rtm: plantRtmTab, inv: plantInvTab, dpp: plantDppTab, log: plantLogTab })[name](row);
   };
   tabs.forEach(b => b.onclick = () => go(b.dataset.pt));
@@ -758,7 +759,7 @@ async function plantLogTab(row) {
     // 발전소 정보 변경 + 이 발전소의 세팅·인버터·장애·장비/라우터 연결 이력
     const { rows } = await api('GET', `api/logs?keyno=${row.keyno}${row.plant_id ? '&plant=' + row.plant_id : ''}`);
     $('ptBody').innerHTML = '<p class="sub">이 발전소의 정보 변경과, 이 발전소에 붙은 세팅출고·인버터구성·작업장애·장비/라우터 연결 변경을 모두 보여줍니다.</p>'
-      + logTable(rows) + '<div class="modalfoot"><div class="r"><button type="button" class="btn" data-close>닫기</button></div></div>';
+      + logTable(rows, { fit: true }) + '<div class="modalfoot"><div class="r"><button type="button" class="btn" data-close>닫기</button></div></div>';
   } catch (err) { toast(err.message, true); }
 }
 
@@ -1069,14 +1070,18 @@ function diffSummary(r) {
 
 const LOG_ROWS = new Map(); // log_id → 이력 (상세 창용)
 
-function logTable(rows) {
+// fit: 발전소 창 안 — 사용자 칸 빼고 표 너비를 창에 맞춤(가로 스크롤 없음, 긴 글자는 … 로 줄이고 마우스를 올리면 전체)
+function logTable(rows, { fit = false } = {}) {
   if (!rows.length) return '<div class="empty">기록이 없습니다.</div>';
   rows.forEach(r => LOG_ROWS.set(String(r.log_id), r));
-  return `<div class="panel"><div class="tablewrap"><table class="log"><thead><tr><th>일시</th><th>사용자</th><th>발전소</th><th>대상</th><th>키</th><th>작업</th><th>내용 (누르면 자세히)</th></tr></thead><tbody>
+  // 발전소 창(fit)에서는 사용자·발전소·키·작업 칸을 뺌 (사용자 요청 2026-12-07, 상세 창에는 그대로 나옴)
+  const full = !fit;
+  return `<div class="panel"><div class="tablewrap"><table class="log${fit ? ' fit' : ''}"><thead><tr><th>일시</th>${full ? '<th>사용자</th><th>발전소</th>' : ''}<th>대상</th>${full ? '<th>키</th><th>작업</th>' : ''}<th>내용${full ? ' (누르면 자세히)' : ''}</th></tr></thead><tbody>
     ${rows.map(r => {
       const sum = diffSummary(r);
-      return `<tr data-log="${esc(r.log_id)}"><td>${esc(r.created_at)}</td><td>${esc(r.username)}</td><td class="pname">${esc(r.plant_names || '')}</td>
-      <td>${esc(TABLE_NAMES[r.table_name] || r.table_name)}</td><td>${esc(r.row_key)}</td><td>${esc(ACTIONS[r.action] || r.action)}</td><td class="sum" title="${esc(sum)}">${esc(sum)}</td></tr>`;
+      const tbl = TABLE_NAMES[r.table_name] || r.table_name;
+      return `<tr data-log="${esc(r.log_id)}"><td>${esc(r.created_at)}</td>${full ? `<td>${esc(r.username)}</td><td class="pname" title="${esc(r.plant_names || '')}">${esc(r.plant_names || '')}</td>` : ''}
+      <td title="${esc(tbl)}">${esc(tbl)}</td>${full ? `<td>${esc(r.row_key)}</td><td>${esc(ACTIONS[r.action] || r.action)}</td>` : ''}<td class="sum" title="${esc(sum)}">${esc(sum)}</td></tr>`;
     }).join('')}
   </tbody></table></div></div>`;
 }

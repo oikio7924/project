@@ -93,6 +93,15 @@ table.links td.note{white-space:pre-wrap;word-break:break-all;max-width:none;min
 .log tr[data-log]{cursor:pointer}
 .log td.pname{max-width:220px;font-weight:bold;color:var(--ink)}
 .log td.sum{max-width:460px;color:#4f6378}
+/* 발전소 창 변경 이력 탭: 창 자체는 스크롤 없음(고정 높이), 표 안에서만 세로 스크롤, 표 너비는 창에 맞춤 */
+.modal.logmode{overflow:hidden;display:flex;flex-direction:column;height:92vh}
+.modal.logmode #ptBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.modal.logmode #ptBody>.panel{flex:1;min-height:0;display:flex;flex-direction:column}
+.modal.logmode .tablewrap{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden}
+/* 일시·대상은 가장 긴 값 너비에 맞추고(줄임 없음), 내용 칸이 남는 폭을 모두 씀(넘치면 …) */
+table.log.fit{width:100%;min-width:0}
+table.log.fit td{max-width:none;text-overflow:clip}
+table.log.fit td.sum{width:100%;max-width:0;text-overflow:ellipsis}
 .logdetail{width:100%;border-collapse:collapse;white-space:normal;font-size:12px}
 .logdetail th{position:static;background:#f7f9fc}
 .logdetail td{border-bottom:1px solid #edf1f5;padding:8px 10px;max-width:none;white-space:pre-wrap;word-break:break-all;vertical-align:top}
