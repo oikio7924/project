@@ -1,0 +1,21 @@
+{
+  "name": "rtu-alert",
+  "version": "1.7.0",
+  "description": "대양모니터링 발전소 장애·통신값 없음·복구 카카오톡 알림 (연결 끊김은 하루 요약)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "summary": "node src/index.js --summary",
+    "morning": "node src/index.js --morning",
+    "kakao-test": "node src/index.js --kakao-test",
+    "test": "node test/detect.test.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "mysql2": "^3.22.0"
+  }
+}
