@@ -18,8 +18,10 @@
     </div>
     <nav class="main-nav">
       <a href="index.html" class="nav-item active">캘린더</a>
+      <a href="memo.html" class="nav-item">업무 메모</a>
       <a href="register.html" class="nav-item">발전소 등록</a>
       <a href="list.html" class="nav-item">인허가 현황</a>
+      <a href="history.html" class="nav-item">변경 이력</a>
       <a href="#" id="logout-btn" class="nav-item">로그아웃</a>
     </nav>
   </div>
@@ -49,6 +51,8 @@
         <span class="legend-item"><span class="legend-dot legend-dot--power-expire"></span>발전사업 만료일</span>
         <span class="legend-divider"></span>
         <span class="legend-item"><span class="legend-dot legend-dot--dev-expire"></span>개발행위 만료일</span>
+        <span class="legend-divider"></span>
+        <span class="legend-item"><span class="legend-dot legend-dot--memo"></span>업무 메모</span>
       </div>
 
       <!-- 월간 뷰 -->
@@ -71,7 +75,8 @@
       </div>
     </div>
 
-    <!-- 알림 패널 -->
+    <!-- 오른쪽: 위 = 인허가 알림, 아래 = 업무 메모 -->
+    <div class="side-panels">
     <div class="alerts-panel">
       <div class="alerts-header">
         <div class="alerts-title-row">
@@ -92,6 +97,19 @@
       </div>
     </div>
 
+    <div class="alerts-panel">
+      <div class="alerts-header">
+        <div class="alerts-title-row">
+          <h3 class="alerts-title"><a href="memo.html" title="업무 메모 전체 보기">업무 메모</a> <span class="tab-count upcoming" id="memo-count"></span></h3>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-memo-add">+ 적기</button>
+        </div>
+      </div>
+      <div class="alerts-list" id="memo-side-list">
+        <div class="alerts-loading">로딩 중...</div>
+      </div>
+    </div>
+    </div>
+
   </div>
 </main>
 
@@ -107,6 +125,8 @@
 </div>
 
 <script src="js/common.js"></script>
+<script src="js/history-view.js"></script>
+<script src="js/memo-view.js"></script>
 <script src="js/calendar.js"></script>
 </body>
 </html>

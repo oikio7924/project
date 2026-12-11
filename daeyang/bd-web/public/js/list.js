@@ -47,13 +47,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btn-bulk-delete').addEventListener('click', onBulkDelete);
 
   loadAll();
+  onPlantChanged(() => loadAll(true));
 });
 
 /* ── 전체 로드 ────────────────────────────────────────────────────────────── */
-async function loadAll() {
+/* quiet: 보던 위치·체크한 줄을 그대로 두고 값만 새로 읽음 */
+async function loadAll(quiet) {
   const body = document.getElementById('table-body');
-  body.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8">로딩 중...</td></tr>`;
-  document.getElementById('table-info').textContent = '';
+  const checked = new Set(quiet ? [...document.querySelectorAll('.row-check:checked')].map(cb => cb.dataset.id) : []);
+  if (!quiet) body.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8">로딩 중...</td></tr>`;
+  if (!quiet) document.getElementById('table-info').textContent = '';
   document.getElementById('check-all').checked = false;
   document.getElementById('check-all').indeterminate = false;
 
@@ -72,8 +75,13 @@ async function loadAll() {
       plants = plants.filter(p => p.dev_permit_status === target);
     }
     renderRows(plants);
+    if (checked.size) {
+      document.querySelectorAll('.row-check').forEach(cb => { cb.checked = checked.has(cb.dataset.id); });
+      syncCheckAll();
+    }
     document.getElementById('table-info').textContent = `총 ${plants.length.toLocaleString()}건`;
   } catch (e) {
+    if (quiet) return;   // 보던 목록을 그대로 둠
     body.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:#dc2626">불러오기 실패: ${escHtml(e.message)}</td></tr>`;
   }
 }
@@ -193,7 +201,7 @@ async function onBulkDelete() {
   if (!ids.length) { toast('삭제할 항목을 선택해 주세요.', 'error'); return; }
 
   const ok = await confirmDialog(
-    `선택한 ${ids.length}개 발전소를 삭제하시겠습니까?\n삭제된 데이터는 복구되지 않습니다.`,
+    `선택한 ${ids.length}개 발전소를 삭제하시겠습니까?\n입력한 정보는 [변경 이력]에서 복구할 수 있지만,\n예전에 올린 첨부파일은 복구되지 않습니다.`,
     '일괄 삭제'
   );
   if (!ok) return;

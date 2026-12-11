@@ -40,9 +40,59 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => setAlertTab(btn.dataset.tab));
   });
 
-  loadAlerts();
+  document.getElementById('btn-memo-add').addEventListener('click', () => openMemoModal({}, memoChanged));
+
+  loadAlerts(true);
+  loadMemos();
   refresh();
+  onPlantChanged(() => { loadAlerts(); loadMemos(); refresh(); });
 });
+
+/* ── 업무 메모 ───────────────────────────────────────────────────────────── */
+function memoChanged() {
+  closeModal();
+  loadMemos();
+  refresh();
+}
+
+/* 오른쪽 아래 메모 칸: 아직 안 끝난 메모 (고정 → 날짜 빠른 순) */
+async function loadMemos() {
+  const list = document.getElementById('memo-side-list');
+  let data;
+  try { data = await apiGet('api/memos'); }
+  catch (e) { list.innerHTML = '<div class="alerts-empty">메모를 불러오지 못했습니다.</div>'; return; }
+
+  const count = document.getElementById('memo-count');
+  count.textContent = data.open;
+  // 오늘까지 해야 할 메모가 있으면 빨간 숫자
+  count.classList.toggle('upcoming', !data.items.some(m => m.due_date && memoDaysLeft(m.due_date) <= 0));
+
+  list.innerHTML = data.items.length ? '' : '<div class="alerts-empty">적어 둔 메모가 없습니다.</div>';
+  for (const m of data.items) {
+    const n = m.due_date ? memoDaysLeft(m.due_date) : null;
+    const item = document.createElement('div');
+    item.className = 'alert-item alert-item--memo';
+    item.title = [m.content, m.assignee && `담당자: ${m.assignee}`, m.plant_name && `발전소: ${m.plant_name}`].filter(Boolean).join('\n');
+    item.innerHTML = `
+      <input type="checkbox" class="memo-check" aria-label="완료" title="완료로 바꾸기" />
+      ${memoPriorityTag(m)}
+      <span class="alert-item-name">${m.pinned ? '📌 ' : ''}${escHtml(m.content)}</span>
+      ${m.due_date ? `<span class="alert-item-date">${escHtml(m.due_date.slice(5))}</span>
+      <span class="alert-badge${n <= 0 ? ' alert-badge--overdue-dev' : ''}">${n < 0 ? `D+${-n}` : n === 0 ? 'D-day' : `D-${n}`}</span>` : ''}`;
+    item.addEventListener('click', () => openMemoModal(m, memoChanged));
+    const check = item.querySelector('.memo-check');
+    check.addEventListener('click', e => e.stopPropagation());
+    check.addEventListener('change', async () => {
+      check.disabled = true;
+      try {
+        await apiSend(`api/memos/${m.id}/state`, 'POST', { done: true });
+        toast('완료로 바꿨습니다.', 'success');
+      } catch (e) { toast(e.message, 'error'); }
+      memoChanged();
+    });
+    list.appendChild(item);
+  }
+}
 
 /* ── 네비게이션 ──────────────────────────────────────────────────────────── */
 function navigate(monthDelta) {
@@ -79,6 +129,8 @@ async function refresh() {
     await loadEvents();
     if (state.view === 'monthly') renderMonthly();
     else renderYearly();
+    // 날짜 창이 열려 있으면 그 안의 목록도 새 값으로
+    if (openDay && document.getElementById('day-modal').style.display !== 'none') openDayModal(openDay, state.byDate[openDay] || []);
   } catch (e) {
     console.error(e);
   }
@@ -91,7 +143,18 @@ async function loadEvents() {
   } else {
     url = `api/events?year=${state.year}`;
   }
-  const events = await apiGet(url);
+  const ym = m => `${state.year}-${String(m).padStart(2, '0')}`;
+  const [from, to] = state.view === 'monthly'
+    ? [`${ym(state.month + 1)}-01`, `${ym(state.month + 1)}-${new Date(state.year, state.month + 1, 0).getDate()}`]
+    : [`${ym(1)}-01`, `${ym(12)}-31`];
+  const [plantEvents, memoData] = await Promise.all([
+    apiGet(url),
+    apiGet(`api/memos?from=${from}&to=${to}`).catch(() => ({ items: [] })),   // 메모를 못 읽어도 달력은 나오게
+  ]);
+  const events = [
+    ...memoData.items.map(m => ({ type: 'memo', date: m.due_date, memo: m, isPast: false })),
+    ...plantEvents,
+  ];
   state.events = events;
   state.byDate = {};
   state.yearlyEventDates = new Map();   // 날짜 → 그날 있는 일정 종류 Set (power-expire / dev-expire)
@@ -103,7 +166,8 @@ async function loadEvents() {
   }
 }
 
-async function loadAlerts() {
+/* first: 처음 열 때만 볼 탭을 자동으로 고르고, 다시 읽을 때는 보던 탭을 그대로 둠 */
+async function loadAlerts(first) {
   const list = document.getElementById('alerts-list');
   try {
     const data = await apiGet('api/alerts');
@@ -115,8 +179,7 @@ async function loadAlerts() {
     document.getElementById('tab-count-overdue').textContent = oCnt;
     document.getElementById('tab-count-upcoming').textContent = uCnt;
 
-    if (oCnt === 0 && uCnt > 0) activeAlertTab = 'upcoming';
-    else if (oCnt > 0) activeAlertTab = 'overdue';
+    if (first && oCnt === 0 && uCnt > 0) activeAlertTab = 'upcoming';
     setAlertTab(activeAlertTab, false);
 
     renderAlertItems();
@@ -255,8 +318,8 @@ function renderMonthly() {
       dayEvents.slice(0, maxShow).forEach(ev => {
         const pill = document.createElement('div');
         pill.className = `cal-event cal-event--${ev.type}${ev.isPast ? ' is-past' : ''}`;
-        pill.textContent = `${ev.plantName} ${ev.label}`;
-        pill.title       = `${ev.plantName}: ${ev.label} (${ev.date})`;
+        pill.textContent = ev.memo ? (ev.memo.priority === 1 ? '[높음] ' : '') + ev.memo.content : `${ev.plantName} ${ev.label}`;
+        pill.title       = ev.memo ? [ev.memo.content, ev.memo.assignee && `담당자: ${ev.memo.assignee}`].filter(Boolean).join('\n') : `${ev.plantName}: ${ev.label} (${ev.date})`;
         pill.addEventListener('click', e => { e.stopPropagation(); openEventDetail(ev); });
         cell.appendChild(pill);
       });
@@ -270,7 +333,7 @@ function renderMonthly() {
       }
 
       cell.addEventListener('click', () => {
-        if (dayEvents.length) openDayModal(dateStr, dayEvents);
+        openDayModal(dateStr, dayEvents);
       });
     }
 
@@ -339,14 +402,14 @@ function renderYearly() {
       if (types) {
         const dots = document.createElement('span');
         dots.className = 'mini-cal-dots';
-        for (const t of ['power-expire', 'dev-expire']) {
+        for (const t of ['power-expire', 'dev-expire', 'memo']) {
           if (!types.has(t)) continue;
           const dot = document.createElement('span');
           dot.className = `mini-cal-dot mini-cal-dot--${t}`;
           dots.appendChild(dot);
         }
         el.appendChild(dots);
-        el.title = [types.has('power-expire') && '발전사업 만료일', types.has('dev-expire') && '개발행위 만료일'].filter(Boolean).join(' · ');
+        el.title = [types.has('power-expire') && '발전사업 만료일', types.has('dev-expire') && '개발행위 만료일', types.has('memo') && '업무 메모'].filter(Boolean).join(' · ');
       }
 
       miniGrid.appendChild(el);
@@ -365,7 +428,9 @@ function renderYearly() {
 }
 
 /* ── 모달 ────────────────────────────────────────────────────────────────── */
+let openDay = '';   // 날짜 창에 보이는 날짜
 function openDayModal(dateStr, events) {
+  openDay = dateStr;
   const modal   = document.getElementById('day-modal');
   const title   = document.getElementById('day-modal-title');
   const body    = document.getElementById('day-modal-body');
@@ -383,22 +448,31 @@ function openDayModal(dateStr, events) {
     item.innerHTML = `
       <div class="modal-event-dot" style="background:${escHtml(EVENT_COLORS[ev.type] || '#888')}"></div>
       <div class="modal-event-info">
-        <div class="modal-event-name">${escHtml(ev.plantName)}</div>
-        <div class="modal-event-label">${escHtml(ev.label)}${ev.isPast ? ' <span style="color:#dc2626;font-size:10px">(만료)</span>' : ''}</div>
+        <div class="modal-event-name">${ev.memo ? memoPriorityTag(ev.memo) : ''}${escHtml(ev.memo ? ev.memo.content : ev.plantName)}</div>
+        <div class="modal-event-label">${escHtml(ev.memo ? ['업무 메모', ev.memo.assignee, ev.memo.plant_name].filter(Boolean).join(' · ') : ev.label)}${ev.isPast ? ' <span style="color:#dc2626;font-size:10px">(만료)</span>' : ''}</div>
       </div>
       <div class="modal-event-arrow">›</div>
     `;
-    item.addEventListener('click', () => openPlantModal(ev.plantId));
+    item.addEventListener('click', () => openEventDetail(ev));
     list.appendChild(item);
   }
+  if (!events.length) list.innerHTML = '<div class="alerts-empty">이 날은 일정이 없습니다.</div>';
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn btn-outline btn-sm memo-add-btn';
+  add.textContent = '+ 이 날짜에 메모 적기';
+  add.addEventListener('click', () => { closeModal(); openMemoModal({ due_date: dateStr }, memoChanged); });
 
   body.innerHTML = '';
   body.appendChild(list);
+  body.appendChild(add);
   modal.style.display = 'flex';
 }
 
 function openEventDetail(ev) {
-  openPlantModal(ev.plantId);
+  if (ev.memo) { closeModal(); openMemoModal(ev.memo, memoChanged); }
+  else openPlantModal(ev.plantId);
 }
 
 function closeModal() {

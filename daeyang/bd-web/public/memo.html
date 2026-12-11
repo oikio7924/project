@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/bdweb/" />
+  <title>업무 메모 — DAEYANG</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="images/blue-a-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="images/blue-a-16.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <a href="index.html"><img class="brand-logo" src="images/logo-white.png" alt="로고" /></a>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-item">캘린더</a>
+      <a href="memo.html" class="nav-item active">업무 메모</a>
+      <a href="register.html" class="nav-item">발전소 등록</a>
+      <a href="list.html" class="nav-item">인허가 현황</a>
+      <a href="history.html" class="nav-item">변경 이력</a>
+      <a href="#" id="logout-btn" class="nav-item">로그아웃</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+
+  <div class="page-card" style="margin-bottom:14px">
+    <div class="page-card-header">
+      <span class="page-card-title">업무 메모</span>
+    </div>
+    <p class="hist-intro">
+      <b>날짜를 넣으면 캘린더에도 표시</b>되고, 끝난 일은 왼쪽 체크박스를 눌러 완료로 바꿉니다.
+    </p>
+    <form class="memo-add" id="memo-add"></form>
+  </div>
+
+  <div class="list-filter-bar">
+    <div class="filter-group">
+      <button type="button" class="quick-btn active" data-done="0">할 일 <span id="memo-open"></span></button>
+      <button type="button" class="quick-btn" data-done="1">완료한 것 <span id="memo-done"></span></button>
+      <button type="button" class="quick-btn" data-done="all">전체 <span id="memo-all"></span></button>
+    </div>
+    <div class="filter-divider"></div>
+    <div class="filter-group">
+      <span class="filter-label">보기</span>
+      <button type="button" class="quick-btn active" data-group="" title="할 날짜가 빠른 것부터">날짜순</button>
+      <button type="button" class="quick-btn" data-group="new" title="최근에 적은 것부터">등록일순</button>
+      <button type="button" class="quick-btn" data-group="prio">중요도별</button>
+      <button type="button" class="quick-btn" data-group="plant">발전소별</button>
+      <button type="button" class="quick-btn" data-group="who">담당자별</button>
+      <button type="button" class="memo-fold-all" id="memo-fold-all" hidden></button>
+    </div>
+    <div class="filter-divider"></div>
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="memo-q" placeholder="내용·담당자·발전소명 검색" />
+      <button type="button" class="btn btn-primary btn-sm" id="memo-search">검색</button>
+    </div>
+  </div>
+
+  <div class="page-card" id="memo-list"></div>
+
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/history-view.js"></script>
+<script src="js/memo-view.js"></script>
+<script src="js/memo.js"></script>
+</body>
+</html>

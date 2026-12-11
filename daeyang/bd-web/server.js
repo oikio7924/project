@@ -9,6 +9,8 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const nas = require('./nas');
 const nasMatch = require('./nas-match');
+const history = require('./history');
+const memos = require('./memos');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -201,6 +203,9 @@ async function initDb() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
+  await history.initTable(db);
+  await memos.initTable(db);
+
   // .env의 ADMIN_USERNAME/ADMIN_PASSWORD로 최초 1회 계정 생성 (이미 있으면 건드리지 않음)
   const adminUser = process.env.ADMIN_USERNAME;
   const adminPass = process.env.ADMIN_PASSWORD;
@@ -233,6 +238,7 @@ function errHandler(fn) {
     try {
       await fn(req, res);
     } catch (e) {
+      if (e instanceof history.HttpError) return res.status(e.status).json({ error: e.message });
       console.error(e);
       res.status(500).json({ error: e.message });
     }
@@ -274,7 +280,7 @@ router.post('/api/login', errHandler(async (req, res) => {
   const password = String((req.body || {}).password || '');
   const db = getDb();
   const [rows] = await db.execute(
-    'SELECT id, password, login_fail_count, is_locked FROM bdm_users WHERE username = ? LIMIT 1',
+    'SELECT id, username, password, login_fail_count, is_locked FROM bdm_users WHERE username = ? LIMIT 1',
     [username]
   );
   if (!rows.length) {
@@ -296,6 +302,7 @@ router.post('/api/login', errHandler(async (req, res) => {
   }
   await db.execute('UPDATE bdm_users SET login_fail_count = 0 WHERE id = ?', [u.id]);
   req.session.userId = Number(u.id);
+  req.session.username = u.username;
   res.json({ ok: true });
 }));
 
@@ -312,6 +319,11 @@ router.get('/api/me', errHandler(async (req, res) => {
 }));
 
 router.use(needLogin);
+
+// 변경 이력에 남길 작업자·입력 경로 (source: web=화면, excel=엑셀 등록, auto=서류 폴더 자동 연결)
+function histMeta(req, source = 'web') {
+  return { username: req.session.username || '', source };
+}
 
 // ─── 발전소 목록 (간략, 드롭다운용) ─────────────────────────────────────────
 router.get('/api/plants-list', errHandler(async (req, res) => {
@@ -407,13 +419,8 @@ router.post('/api/plants', errHandler(async (req, res) => {
   const data = cleanBody(req.body);
   if (!data.plant_name) return res.status(400).json({ error: '발전소 명은 필수입니다.' });
 
-  const fields = Object.keys(data);
-  const vals   = Object.values(data);
-  const [result] = await db.execute(
-    `INSERT INTO bdm_plants (${fields.join(',')}) VALUES (${fields.map(() => '?').join(',')})`,
-    vals
-  );
-  res.json({ id: result.insertId, ok: true });
+  const id = await history.createPlant(db, data, histMeta(req));
+  res.json({ id, ok: true });
 }));
 
 // ─── 발전소 수정 ─────────────────────────────────────────────────────────────
@@ -422,22 +429,15 @@ router.put('/api/plants/:id', errHandler(async (req, res) => {
   const data = cleanBody(req.body);
   if (!data.plant_name) return res.status(400).json({ error: '발전소 명은 필수입니다.' });
 
-  const sets = PLANT_FIELDS.map(f => `${f} = ?`).join(', ');
-  const vals = [...PLANT_FIELDS.map(f => data[f] !== undefined ? data[f] : null), req.params.id];
-  await db.execute(`UPDATE bdm_plants SET ${sets}, updated_at = NOW() WHERE id = ?`, vals);
+  const found = await history.updatePlant(db, parseInt(req.params.id), data, histMeta(req));
+  if (!found) return res.status(404).json({ error: '발전소를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.' });
   res.json({ ok: true });
 }));
 
 // ─── 발전소 삭제 (단건) ──────────────────────────────────────────────────────
 router.delete('/api/plants/:id', errHandler(async (req, res) => {
-  const db = getDb();
-  const [rows] = await db.execute('SELECT biz_cert_filename FROM bdm_plants WHERE id = ?', [req.params.id]);
-  if (rows.length && rows[0].biz_cert_filename) {
-    deleteBizCertFile(req.params.id, rows[0].biz_cert_filename);
-  }
-  deletePlantDocsDir(req.params.id);
-  await db.execute('DELETE FROM bdm_plant_files WHERE plant_id = ?', [req.params.id]);
-  await db.execute('DELETE FROM bdm_plants WHERE id = ?', [req.params.id]);
+  const deleted = await history.deletePlants(getDb(), [parseInt(req.params.id)], histMeta(req));
+  deleted.forEach(deletePlantDiskFiles);
   res.json({ ok: true });
 }));
 
@@ -445,17 +445,76 @@ router.delete('/api/plants/:id', errHandler(async (req, res) => {
 router.post('/api/plants/bulk-delete', errHandler(async (req, res) => {
   const { ids } = req.body;
   if (!Array.isArray(ids) || !ids.length) return res.status(400).json({ error: 'ids 필요' });
-  const db = getDb();
-  const [rows] = await db.execute(
-    `SELECT id, biz_cert_filename FROM bdm_plants WHERE id IN (${ids.map(() => '?').join(',')})`, ids
-  );
-  for (const r of rows) {
-    if (r.biz_cert_filename) deleteBizCertFile(r.id, r.biz_cert_filename);
-    deletePlantDocsDir(r.id);
-  }
-  await db.execute(`DELETE FROM bdm_plant_files WHERE plant_id IN (${ids.map(() => '?').join(',')})`, ids);
-  await db.execute(`DELETE FROM bdm_plants WHERE id IN (${ids.map(() => '?').join(',')})`, ids);
-  res.json({ ok: true, deleted: ids.length });
+  const deleted = await history.deletePlants(getDb(), ids, histMeta(req));
+  deleted.forEach(deletePlantDiskFiles);
+  res.json({ ok: true, deleted: deleted.length });
+}));
+
+// ─── 변경 이력 ───────────────────────────────────────────────────────────────
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+router.get('/api/history', errHandler(async (req, res) => {
+  const { plant_id, q = '', from = '', to = '', type = '', before, limit } = req.query;
+  res.json(await history.listHistory(getDb(), {
+    plantId: parseInt(plant_id) || null,
+    q: String(q).trim(),
+    from: YMD.test(from) ? from : '',
+    to: YMD.test(to) ? to : '',
+    type: ['create', 'update', 'delete'].includes(type) ? type : '',
+    before: parseInt(before) || null,
+    limit: Math.min(200, Math.max(1, parseInt(limit) || 50)),
+  }));
+}));
+
+// 되돌리기 창에 보여 줄 변경 전·변경 후·지금 값
+router.get('/api/history/:id/revert', errHandler(async (req, res) => {
+  res.json(await history.revertInfo(getDb(), parseInt(req.params.id)));
+}));
+
+// 되돌리기 { values: {칸: 넣을 값}, expected: {칸: 창에서 본 지금 값} }
+router.post('/api/history/:id/revert', errHandler(async (req, res) => {
+  const { values, expected } = req.body || {};
+  const r = await history.revert(getDb(), parseInt(req.params.id),
+    { values, expected, isAllowedFolder: nas.isAllowedPath }, histMeta(req));
+  res.json({ ok: true, ...r });
+}));
+
+// 삭제한 발전소 복구
+router.post('/api/history/:id/restore', errHandler(async (req, res) => {
+  const r = await history.restore(getDb(), parseInt(req.params.id),
+    { isAllowedFolder: nas.isAllowedPath }, histMeta(req));
+  res.json({ ok: true, ...r });
+}));
+
+// ─── 업무 메모 ───────────────────────────────────────────────────────────────
+router.get('/api/memos', errHandler(async (req, res) => {
+  const { done, q = '', from = '', to = '' } = req.query;
+  res.json(await memos.list(getDb(), { show: done === 'all' ? 'all' : done === '1' ? 'done' : 'open', q: String(q).trim(), from: String(from), to: String(to) }));
+}));
+
+router.get('/api/memos/assignees', errHandler(async (req, res) => {
+  res.json(await memos.assignees(getDb()));
+}));
+
+router.post('/api/memos', errHandler(async (req, res) => {
+  const id = await memos.create(getDb(), req.body, req.session.username || '');
+  res.json({ ok: true, id });
+}));
+
+router.put('/api/memos/:id', errHandler(async (req, res) => {
+  await memos.update(getDb(), parseInt(req.params.id) || 0, req.body);
+  res.json({ ok: true });
+}));
+
+// 완료 체크 { done }, 맨 위 고정 { pinned }
+router.post('/api/memos/:id/state', errHandler(async (req, res) => {
+  await memos.setState(getDb(), parseInt(req.params.id) || 0, req.body);
+  res.json({ ok: true });
+}));
+
+router.delete('/api/memos/:id', errHandler(async (req, res) => {
+  await memos.remove(getDb(), parseInt(req.params.id) || 0);
+  res.json({ ok: true });
 }));
 
 // ─── 사업자등록증 헬퍼 (구 시스템 잔여 파일 정리용으로만 유지) ──────────────────
@@ -463,6 +522,11 @@ function deleteBizCertFile(id, filename) {
   const ext = path.extname(filename).toLowerCase();
   const filePath = path.join(BIZ_CERT_DIR, `${id}${ext}`);
   fs.unlink(filePath, () => {});
+}
+
+function deletePlantDiskFiles(plant) {
+  if (plant.biz_cert_filename) deleteBizCertFile(plant.id, plant.biz_cert_filename);
+  deletePlantDocsDir(plant.id);
 }
 
 // ─── 발전소 첨부파일 (다중) ──────────────────────────────────────────────────
@@ -524,19 +588,18 @@ router.get('/api/plants/:id/files/:fileId', errHandler(async (req, res) => {
 }));
 
 // 삭제
+function deleteDocFiles(plantId, rows) {
+  for (const r of rows) {
+    const ext = path.extname(r.original_filename).toLowerCase();
+    fs.unlink(path.join(plantDocDir(plantId), `${r.id}${ext}`), () => {});
+  }
+}
+
 router.delete('/api/plants/:id/files/:fileId', errHandler(async (req, res) => {
   const id = parseInt(req.params.id);
-  const fileId = parseInt(req.params.fileId);
-  const db = getDb();
-  const [rows] = await db.execute(
-    'SELECT original_filename FROM bdm_plant_files WHERE id = ? AND plant_id = ?',
-    [fileId, id]
-  );
+  const rows = await history.deleteFiles(getDb(), id, [parseInt(req.params.fileId)], histMeta(req));
   if (!rows.length) return res.status(404).json({ error: '파일을 찾을 수 없습니다.' });
-
-  const ext = path.extname(rows[0].original_filename).toLowerCase();
-  fs.unlink(path.join(plantDocDir(id), `${fileId}${ext}`), () => {});
-  await db.execute('DELETE FROM bdm_plant_files WHERE id = ?', [fileId]);
+  deleteDocFiles(id, rows);
   res.json({ ok: true });
 }));
 
@@ -545,19 +608,8 @@ router.post('/api/plants/:id/files/bulk-delete', errHandler(async (req, res) => 
   const id = parseInt(req.params.id);
   const { ids } = req.body;
   if (!Array.isArray(ids) || !ids.length) return res.status(400).json({ error: 'ids 필요' });
-  const db = getDb();
-  const [rows] = await db.execute(
-    `SELECT id, original_filename FROM bdm_plant_files WHERE plant_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
-    [id, ...ids]
-  );
-  for (const r of rows) {
-    const ext = path.extname(r.original_filename).toLowerCase();
-    fs.unlink(path.join(plantDocDir(id), `${r.id}${ext}`), () => {});
-  }
-  await db.execute(
-    `DELETE FROM bdm_plant_files WHERE plant_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
-    [id, ...ids]
-  );
+  const rows = await history.deleteFiles(getDb(), id, ids, histMeta(req));
+  deleteDocFiles(id, rows);
   res.json({ ok: true, deleted: rows.length });
 }));
 
@@ -765,10 +817,9 @@ router.post('/api/nas/auto-link', async (req, res) => {
       // exact: [폴더 변경]으로 직접 고른 폴더 → 그대로 연결
       const folder = it.exact ? p : await resolveFor(id, p);
       const old = String(it.replace || '');
-      const [r] = old && gone.has(old)
-        ? await db.execute('UPDATE bdm_plants SET nas_folder = ? WHERE id = ? AND nas_folder = ?', [folder, id, old])
-        : await db.execute('UPDATE bdm_plants SET nas_folder = ? WHERE id = ? AND nas_folder IS NULL', [folder, id]);
-      results.push(r.affectedRows ? { id, ok: true, folder } : { id, ok: false, error: '이미 연결되어 있거나 없는 발전소입니다.' });
+      const when = old && gone.has(old) ? row => row.nas_folder === old : row => row.nas_folder === null;
+      const linked = await history.updatePlant(db, id, { nas_folder: folder }, histMeta(req, 'auto'), { action: 'nas', when });
+      results.push(linked ? { id, ok: true, folder } : { id, ok: false, error: '이미 연결되어 있거나 없는 발전소입니다.' });
     } catch (e) {
       results.push({ id, ok: false, error: e.message });
     }
@@ -782,8 +833,8 @@ router.put('/api/plants/:id/nas-folder', errHandler(async (req, res) => {
   const p = String((req.body || {}).path || '').trim();
   if (p && !nas.isAllowedPath(p)) return res.status(400).json({ error: '허용되지 않은 NAS 경로입니다.' });
   const db = getDb();
-  const [result] = await db.execute('UPDATE bdm_plants SET nas_folder = ? WHERE id = ?', [p || null, id]);
-  if (!result.affectedRows) return res.status(404).json({ error: '발전소를 찾을 수 없습니다.' });
+  const found = await history.updatePlant(db, id, { nas_folder: p || null }, histMeta(req), { action: 'nas' });
+  if (!found) return res.status(404).json({ error: '발전소를 찾을 수 없습니다.' });
   res.json({ ok: true, nas_folder: p || null });
 }));
 
@@ -960,6 +1011,7 @@ router.post('/api/plants/import', upload.single('file'), errHandler(async (req, 
 
   const headerRow = rows[headerRowIdx].map(h => String(h).trim());
   const db = getDb();
+  const meta = histMeta(req, 'excel');
   let inserted = 0, updated = 0, skipped = 0;
 
   // 기존 발전소 목록 조회 (plant_name + owner_name 기준 upsert)
@@ -989,7 +1041,7 @@ router.post('/api/plants/import', upload.single('file'), errHandler(async (req, 
       } else if (field === 'dev_permit_status') {
         const raw = String(val || '').trim();
         if (raw === '미대상' || raw === '면제대상') obj.dev_permit_status = raw;
-      } else if (DATE_FIELD_SET.has(field) || field === 'memo') {
+      } else if (DATE_FIELD_SET.has(field)) {
         if (val instanceof Date) {
           val = excelDateToYmd(val);
         } else {
@@ -1010,26 +1062,20 @@ router.post('/api/plants/import', upload.single('file'), errHandler(async (req, 
     try {
       if (existingId) {
         // 발전소명 + 사업주명 일치 → UPDATE
-        const fields = Object.keys(obj).filter(f => f !== 'plant_name');
-        if (fields.length) {
-          await db.execute(
-            `UPDATE bdm_plants SET ${fields.map(f => `${f}=?`).join(',')} WHERE id=?`,
-            [...fields.map(f => obj[f]), existingId]
-          );
-        }
+        const { plant_name, ...rest } = obj;
+        await history.updatePlant(db, existingId, rest, meta);
         updated++;
       } else {
         // 신규 → INSERT
-        const fields = Object.keys(obj);
-        await db.execute(
-          `INSERT INTO bdm_plants (${fields.join(',')}) VALUES (${fields.map(() => '?').join(',')})`,
-          fields.map(f => obj[f])
-        );
+        await history.createPlant(db, obj, meta);
         const key2 = `${obj.plant_name}__${obj.owner_name || ''}`;
         existingMap.set(key2, -1); // 같은 파일 내 중복 방지
         inserted++;
       }
-    } catch { skipped++; }
+    } catch (e) {
+      console.error(`[bd-web] 엑셀 ${i + 1}행 등록 실패:`, e.message);
+      skipped++;
+    }
   }
 
   res.json({ inserted, updated, skipped });

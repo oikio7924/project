@@ -36,6 +36,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('register-form').addEventListener('submit', onSave);
   document.getElementById('btn-reset').addEventListener('click', resetForm);
   document.getElementById('btn-delete').addEventListener('click', onDelete);
+  document.getElementById('btn-history').addEventListener('click', () => {
+    const p = plantListAll.find(p => p.id === currentId);
+    openPlantHistoryModal(currentId, p ? p.plant_name : '발전소', async () => {
+      await loadPlant(currentId);
+      loadPlantList();
+    });
+  });
 
   const params  = new URLSearchParams(window.location.search);
   const idParam = params.get('id');
@@ -248,7 +255,7 @@ async function loadPlant(id) {
     const data = await apiGet(`api/plants/${id}`);
     fillForm(data);
     setDropdownLabel(data.plant_name);
-    document.getElementById('btn-delete').style.display = '';
+    showPlantButtons(true);
     document.getElementById('btn-save').textContent = '수정';
   } catch (e) {
     toast('발전소 정보를 불러오지 못했습니다.', 'error');
@@ -269,6 +276,12 @@ function fillForm(data) {
   setNasFolder(data.nas_folder || null);
 }
 
+/* 저장된 발전소일 때만 쓰는 버튼 */
+function showPlantButtons(show) {
+  document.getElementById('btn-delete').style.display  = show ? '' : 'none';
+  document.getElementById('btn-history').style.display = show ? '' : 'none';
+}
+
 /* ── 폼 초기화 ────────────────────────────────────────────────────────────── */
 function resetForm() {
   for (const f of FIELD_IDS) {
@@ -279,7 +292,7 @@ function resetForm() {
   setDevStatus('');
   clearAllDateErrors();
   setNasFolder(null);
-  document.getElementById('btn-delete').style.display = 'none';
+  showPlantButtons(false);
   document.getElementById('btn-save').textContent = '저장';
   setDropdownLabel('신규 등록');
   history.replaceState({}, '', 'register.html');
@@ -325,7 +338,7 @@ async function onSave(e) {
       history.replaceState({}, '', `register.html?id=${res.id}`);
       setNasFolder(null);   // 저장됐으니 NAS 폴더 연결 버튼 활성화
       toast('등록되었습니다.', 'success');
-      document.getElementById('btn-delete').style.display = '';
+      showPlantButtons(true);
       btn.textContent = '수정';
       await loadPlantList();
       setDropdownLabel(plantName);
@@ -344,7 +357,7 @@ async function onDelete() {
   if (!currentId) return;
   const plantName = document.getElementById('plant_name').value || '이 발전소';
   const ok = await confirmDialog(
-    `"${plantName}" 발전소를 삭제하시겠습니까?\n\n삭제된 데이터는 복구되지 않습니다.`,
+    `"${plantName}" 발전소를 삭제하시겠습니까?\n\n입력한 정보는 [변경 이력]에서 복구할 수 있지만,\n예전에 올린 첨부파일은 복구되지 않습니다.`,
     '발전소 삭제'
   );
   if (!ok) return;
@@ -620,7 +633,7 @@ function initFileImport() {
     if (!f) { toast('가져올 엑셀 파일을 선택해 주세요.', 'error'); return; }
 
     const ok = await confirmDialog(
-      `"${f.name}" 파일의 데이터를 가져옵니다.\n중복 발전소는 건너뜁니다.\n계속하시겠습니까?`,
+      `"${f.name}" 파일의 데이터를 가져옵니다.\n\n발전소 명과 사업주가 같은 발전소가 이미 있으면 엑셀 값으로 수정되고, 엑셀에서 빈칸인 항목은 기존 값도 지워집니다.\n\n계속하시겠습니까?`,
       '엑셀 가져오기'
     );
     if (!ok) return;
@@ -633,6 +646,7 @@ function initFileImport() {
       const r = await fetch('api/plants/import', { method: 'POST', body: fd });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || '가져오기 실패');
+      tellOtherWindows();
       toast(`신규: ${data.inserted}건, 업데이트: ${data.updated||0}건, 건너뜀: ${data.skipped}건`, 'success');
       fileInput.value = '';
       display.value   = '';

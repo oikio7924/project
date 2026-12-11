@@ -79,3 +79,41 @@ CREATE TABLE IF NOT EXISTS bdm_users (
   created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='bd-web 로그인 계정';
+
+-- ─────────────────────────────────────────────
+-- 발전소 정보 변경 이력 (history.js 가 기록)
+-- ─────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS bdm_plant_history (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '이력 ID',
+  plant_id INT UNSIGNED NOT NULL COMMENT 'bdm_plants.id (삭제된 발전소의 번호도 그대로 남음)',
+  plant_name VARCHAR(255) NOT NULL DEFAULT '' COMMENT '변경 당시 발전소 명',
+  action VARCHAR(20) NOT NULL COMMENT 'create=등록, update=수정, delete=삭제, nas=NAS 폴더 연결·변경·해제, file=첨부파일 삭제, revert=되돌리기, restore=삭제한 발전소 복구',
+  source VARCHAR(20) NOT NULL DEFAULT 'web' COMMENT 'web=화면에서 입력, excel=엑셀 등록, auto=서류 폴더 자동 연결',
+  username VARCHAR(100) NOT NULL DEFAULT '' COMMENT '작업한 로그인 아이디 (bdm_users.username)',
+  changes LONGTEXT NOT NULL COMMENT '바뀐 칸 목록 JSON [{field, old, new}], 빈 값은 빈 문자열',
+  ref_id INT UNSIGNED NULL DEFAULT NULL COMMENT 'revert·restore일 때 대상이 된 이력 ID, 그 외 NULL',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '작업 일시',
+  INDEX idx_bdm_history_plant (plant_id, id),
+  INDEX idx_bdm_history_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='발전소 정보 변경 이력 (bd-web)';
+
+-- ─────────────────────────────────────────────
+-- 업무 메모 (memos.js)
+-- ─────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS bdm_memos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '메모 ID',
+  content TEXT NOT NULL COMMENT '메모 내용 (최대 5000자)',
+  due_date DATE NULL DEFAULT NULL COMMENT '할 날짜 (캘린더에 표시), 없으면 NULL',
+  plant_id INT UNSIGNED NULL DEFAULT NULL COMMENT '관련 발전소 bdm_plants.id, 없으면 NULL',
+  assignee VARCHAR(50) NOT NULL DEFAULT '' COMMENT '담당자 이름 (직접 입력), 없으면 빈 문자열',
+  priority TINYINT NOT NULL DEFAULT 2 COMMENT '중요도 1=높음, 2=보통, 3=낮음',
+  pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=목록 맨 위에 고정, 0=고정 안 함',
+  done_at DATETIME NULL DEFAULT NULL COMMENT '완료로 체크한 일시, NULL=아직 안 함',
+  deleted_at DATETIME NULL DEFAULT NULL COMMENT '삭제한 일시 (화면에는 안 나오고 DB에만 남음), NULL=삭제 안 함',
+  username VARCHAR(100) NOT NULL DEFAULT '' COMMENT '적은 로그인 아이디 (bdm_users.username)',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '적은 일시',
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '마지막으로 바꾼 일시',
+  INDEX idx_bdm_memos_open (deleted_at, done_at, due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='업무 메모 (bd-web)';

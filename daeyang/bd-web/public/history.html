@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/bdweb/" />
+  <title>변경 이력 — DAEYANG</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="images/blue-a-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="images/blue-a-16.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <a href="index.html"><img class="brand-logo" src="images/logo-white.png" alt="로고" /></a>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-item">캘린더</a>
+      <a href="memo.html" class="nav-item">업무 메모</a>
+      <a href="register.html" class="nav-item">발전소 등록</a>
+      <a href="list.html" class="nav-item">인허가 현황</a>
+      <a href="history.html" class="nav-item active">변경 이력</a>
+      <a href="#" id="logout-btn" class="nav-item">로그아웃</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+
+  <div class="page-card" style="margin-bottom:14px">
+    <div class="page-card-header">
+      <span class="page-card-title">변경 이력</span>
+    </div>
+    <p class="hist-intro">
+      발전소 정보를 언제, 어떻게 바꿨는지 보는 화면입니다. <b>줄을 누르면</b> 잘못 고친 값을 되돌리거나 새로 입력할 수 있고, 삭제한 발전소는 <b>복구하기</b>로 되돌릴 수 있습니다.
+    </p>
+  </div>
+
+  <div class="list-filter-bar">
+    <div class="filter-group">
+      <span class="filter-label">기간</span>
+      <button class="quick-btn active" data-days="">전체</button>
+      <button class="quick-btn" data-days="0">오늘</button>
+      <button class="quick-btn" data-days="7">최근 7일</button>
+      <button class="quick-btn" data-days="30">최근 30일</button>
+    </div>
+    <div class="filter-group">
+      <input type="date" class="date-input-sm" id="hist-from" aria-label="시작일" />
+      <span class="filter-sep">~</span>
+      <input type="date" class="date-input-sm" id="hist-to" aria-label="종료일" />
+    </div>
+    <div class="filter-divider"></div>
+    <div class="filter-group">
+      <label class="filter-label" for="hist-type">구분</label>
+      <select class="filter-select" id="hist-type">
+        <option value="">전체</option>
+        <option value="create">등록</option>
+        <option value="update">수정</option>
+        <option value="delete">삭제</option>
+      </select>
+    </div>
+    <div class="filter-divider"></div>
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="hist-q" placeholder="발전소명 검색" />
+      <button class="btn btn-primary btn-sm" id="hist-search">검색</button>
+    </div>
+    <span class="hist-total" id="hist-total"></span>
+  </div>
+
+  <div class="page-card hist-list" id="hist-list"></div>
+
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/history-view.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

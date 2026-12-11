@@ -17,6 +17,7 @@ async function apiSend(url, method, body) {
   const r = await fetch(url, opt);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || '요청 실패');
+  if (!/^api\/log(in|out)$/.test(url)) tellOtherWindows();
   return data;
 }
 
@@ -75,6 +76,7 @@ const EVENT_COLORS = {
   'ppa':             '#c4aef0',  /* PPA 접수일        — 보라      */
   'completion':      '#ffd59e',  /* 준공일            — 황토      */
   'operation':       '#a3e0c2',  /* 운전개시일        — 에메랄드  */
+  'memo':            '#2f9e6e',  /* 업무 메모         — 초록      */
 };
 
 /* 토스트 알림 */
@@ -121,6 +123,20 @@ function confirmDialog(message, title) {
     overlay.querySelector('#_conf_cancel').onclick = () => close(false);
     overlay.addEventListener('click', e => { if (e.target === overlay) close(false); });
   });
+}
+
+/* 발전소 정보가 바뀌면 화면을 새로고침 없이 다시 그리게 함.
+   발전소 창에서 저장·되돌리기 했을 때, 같은 브라우저의 다른 창에서 무엇이든 고쳤을 때,
+   다른 탭이나 [뒤로 가기]로 이 화면에 돌아왔을 때 fn 실행 */
+const changeChannel = 'BroadcastChannel' in window ? new BroadcastChannel('bdweb-changed') : null;
+if (changeChannel) changeChannel.onmessage = () => notifyPlantChanged();
+/* 저장·삭제가 끝날 때마다 호출 (apiSend는 저절로 호출됨) */
+function tellOtherWindows() { if (changeChannel) changeChannel.postMessage(1); }
+function notifyPlantChanged() { document.dispatchEvent(new Event('plant-changed')); }
+function onPlantChanged(fn) {
+  document.addEventListener('plant-changed', fn);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fn(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) fn(); });
 }
 
 /* 발전소 정보 모달 */
@@ -234,6 +250,16 @@ function openPlantModal(plantId) {
     btnEdit.type = 'button'; btnEdit.className = 'btn btn-primary'; btnEdit.textContent = '수정';
     btnEdit.addEventListener('click', () => renderEdit(p));
     footerEl.append(btnClose, btnEdit);
+    if (typeof openPlantHistoryModal === 'function') {
+      const btnHist = document.createElement('button');
+      btnHist.type = 'button'; btnHist.className = 'btn btn-outline'; btnHist.textContent = '변경 이력';
+      btnHist.style.marginRight = 'auto';
+      btnHist.addEventListener('click', () => openPlantHistoryModal(plantId, p.plant_name, async () => {
+        notifyPlantChanged();
+        renderView(await apiGet(`api/plants/${plantId}`));
+      }));
+      footerEl.prepend(btnHist);
+    }
   }
 
   /* ── 편집 모드 ── */
@@ -352,6 +378,7 @@ function openPlantModal(plantId) {
 
     try {
       await apiSend(`api/plants/${plantId}`, 'PUT', body);
+      notifyPlantChanged();
       const updated = await apiGet(`api/plants/${plantId}`);
       toast('저장되었습니다.', 'success');
       renderView(updated);
