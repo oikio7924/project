@@ -9,14 +9,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   const box = $('memo-list');
   const tabs = [...document.querySelectorAll('.quick-btn[data-done]')];
   const groupBtns = [...document.querySelectorAll('.quick-btn[data-group]')];
-  let done = '0';     // 0 할 일, 1 완료한 것, all 둘 다
-  let group = '';      // '' 날짜순(할 날짜), new 등록일순, prio 중요도별, plant 발전소별, who 담당자별
+  let done = 'all';   // 0 할 일, 1 완료한 것, all 둘 다 (처음엔 전체)
+  let group = '';      // '' 기한순(업무기한), new 등록일순, prio 중요도별, plant 발전소별, who 담당자별
   let items = [];
   const folded = new Set();   // 접어 둔 묶음 (완료 체크 등으로 목록을 다시 그려도 그대로 접혀 있게)
   let seq = 0;
 
   // 표의 칸 (순서는 renderItem과 같게)
-  const COLUMNS = ['완료', '고정', '중요도', '내용', '발전소', '담당자', '날짜', '남은 기간', '등록일'];
+  const COLUMNS = ['완료', '고정', '중요도', '내용', '발전소', '담당자', '업무기한', '남은 기간', '등록일'];
 
   function dateText(due) {
     const dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(`${due}T00:00:00`).getDay()];
@@ -24,7 +24,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function leftHtml(m) {
-    if (!m.due_date || m.done_at) return '';
+    // 완료한 메모는 기록처럼: 남은 기간 대신 끝낸 날
+    if (m.done_at) return `<span class="memo-left memo-left--done">${escHtml(String(m.done_at).slice(5, 10).replace('-', '/'))} 완료</span>`;
+    if (!m.due_date) return '';
     const n = memoDaysLeft(m.due_date);
     const text = n < 0 ? `${-n}일 지남` : n === 0 ? '오늘' : n === 1 ? '내일' : `${n}일 남음`;
     return `<span class="memo-left${n < 0 ? ' memo-left--over' : n <= 1 ? ' memo-left--soon' : ''}">${text}</span>`;
@@ -46,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.innerHTML = `
       <div class="memo-c-check"><input type="checkbox" class="memo-check" aria-label="완료"${m.done_at ? ' checked' : ''} title="${m.done_at ? '할 일로 되돌리기' : '완료로 바꾸기'}" /></div>
       <div class="memo-c-pin">${pin}</div>
-      <div class="memo-c-prio"><span class="memo-prio memo-prio--${m.priority}">${MEMO_PRIORITY[m.priority]}</span></div>
+      <div class="memo-c-prio">${m.done_at ? '' : `<span class="memo-prio memo-prio--${m.priority}">${MEMO_PRIORITY[m.priority]}</span>`}</div>
       <div class="memo-main" tabindex="0" role="button"><div class="memo-text">${escHtml(m.content)}</div></div>
       <div class="memo-c-plant">${m.plant_name ? `<button type="button" class="memo-plant-link" title="${escHtml(m.plant_name)} 정보 보기">${escHtml(m.plant_name)}</button>` : ''}</div>
       <div class="memo-c-who" title="${escHtml(m.assignee)}">${escHtml(m.assignee)}</div>
@@ -72,13 +74,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `할 일 ${list.length - n} · 완료 ${n}`;
   }
 
-  // 중요도별: 높음 → 보통 → 낮음 / 발전소별·담당자별: 이름순으로 묶고, 정하지 않은 것은 맨 아래 (묶음 안의 순서는 날짜순 보기와 같음)
+  // 중요도별: 높음 → 보통 → 낮음 / 발전소별·담당자별: 이름순으로 묶고, 정하지 않은 것은 맨 아래 (묶음 안의 순서는 기한순 보기와 같음)
   function render() {
     box.innerHTML = `<div class="memo-head">${COLUMNS.map(c => `<div>${c}</div>`).join('')}</div>`;
     const grouped = ['prio', 'plant', 'who'].includes(group);
     $('memo-fold-all').hidden = !grouped || !items.length;
     if (!grouped) {
-      // 등록일순: 최근에 적은 것부터 (고정한 것은 맨 위, 완료한 것은 아래인 것은 날짜순과 같음)
+      // 등록일순: 최근에 적은 것부터 (고정한 것은 맨 위, 완료한 것은 아래인 것은 기한순과 같음)
       const list = group === 'new'
         ? [...items].sort((a, b) => !!a.done_at - !!b.done_at || (a.done_at ? 0 : b.pinned - a.pinned) || b.id - a.id)
         : items;
@@ -151,9 +153,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!v) return;
     saving = true;
     try {
-      await apiSend('api/memos', 'POST', v);
+      const r = await apiSend('api/memos', 'POST', v);
       form.clear();
-      toast('메모를 저장했습니다.', 'success');
+      toast(memoSavedMessage(r, '메모를 저장했습니다.'), 'success');
       $('memo-q').value = '';
       showTab(done === 'all' ? 'all' : '0');
       form.focus();

@@ -497,13 +497,13 @@ router.get('/api/memos/assignees', errHandler(async (req, res) => {
 }));
 
 router.post('/api/memos', errHandler(async (req, res) => {
-  const id = await memos.create(getDb(), req.body, req.session.username || '');
-  res.json({ ok: true, id });
+  const { id, done, filled } = await memos.create(getDb(), req.body, req.session.username || '');
+  res.json({ ok: true, id, done, filled });
 }));
 
 router.put('/api/memos/:id', errHandler(async (req, res) => {
-  await memos.update(getDb(), parseInt(req.params.id) || 0, req.body);
-  res.json({ ok: true });
+  const { done, filled } = await memos.update(getDb(), parseInt(req.params.id) || 0, req.body);
+  res.json({ ok: true, done, filled });
 }));
 
 // 완료 체크 { done }, 맨 위 고정 { pinned }

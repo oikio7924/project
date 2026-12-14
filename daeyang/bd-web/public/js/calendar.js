@@ -149,10 +149,11 @@ async function loadEvents() {
     : [`${ym(1)}-01`, `${ym(12)}-31`];
   const [plantEvents, memoData] = await Promise.all([
     apiGet(url),
-    apiGet(`api/memos?from=${from}&to=${to}`).catch(() => ({ items: [] })),   // 메모를 못 읽어도 달력은 나오게
+    apiGet(`api/memos?done=all&from=${from}&to=${to}`).catch(() => ({ items: [] })),   // 메모를 못 읽어도 달력은 나오게
   ]);
   const events = [
-    ...memoData.items.map(m => ({ type: 'memo', date: m.due_date, memo: m, isPast: false })),
+    // 계획은 업무기한 날, 완료한 메모는 완료일에 표시
+    ...memoData.items.map(m => ({ type: 'memo', date: m.done_at ? String(m.done_at).slice(0, 10) : m.due_date, memo: m, isPast: false })),
     ...plantEvents,
   ];
   state.events = events;
@@ -317,8 +318,9 @@ function renderMonthly() {
 
       dayEvents.slice(0, maxShow).forEach(ev => {
         const pill = document.createElement('div');
-        pill.className = `cal-event cal-event--${ev.type}${ev.isPast ? ' is-past' : ''}`;
-        pill.textContent = ev.memo ? (ev.memo.priority === 1 ? '[높음] ' : '') + ev.memo.content : `${ev.plantName} ${ev.label}`;
+        const memoDone = ev.memo && ev.memo.done_at;   // 완료한 메모도 달력엔 그대로 두고 ✓ 표시만
+        pill.className = `cal-event cal-event--${ev.type}${ev.isPast ? ' is-past' : ''}${memoDone ? ' is-done' : ''}`;
+        pill.textContent = ev.memo ? (memoDone ? '✓ ' : ev.memo.priority === 1 ? '[높음] ' : '') + ev.memo.content : `${ev.plantName} ${ev.label}`;
         pill.title       = ev.memo ? [ev.memo.content, ev.memo.assignee && `담당자: ${ev.memo.assignee}`].filter(Boolean).join('\n') : `${ev.plantName}: ${ev.label} (${ev.date})`;
         pill.addEventListener('click', e => { e.stopPropagation(); openEventDetail(ev); });
         cell.appendChild(pill);
@@ -448,8 +450,8 @@ function openDayModal(dateStr, events) {
     item.innerHTML = `
       <div class="modal-event-dot" style="background:${escHtml(EVENT_COLORS[ev.type] || '#888')}"></div>
       <div class="modal-event-info">
-        <div class="modal-event-name">${ev.memo ? memoPriorityTag(ev.memo) : ''}${escHtml(ev.memo ? ev.memo.content : ev.plantName)}</div>
-        <div class="modal-event-label">${escHtml(ev.memo ? ['업무 메모', ev.memo.assignee, ev.memo.plant_name].filter(Boolean).join(' · ') : ev.label)}${ev.isPast ? ' <span style="color:#dc2626;font-size:10px">(만료)</span>' : ''}</div>
+        <div class="modal-event-name">${ev.memo && !ev.memo.done_at ? memoPriorityTag(ev.memo) : ''}${escHtml(ev.memo ? ev.memo.content : ev.plantName)}</div>
+        <div class="modal-event-label">${escHtml(ev.memo ? ['업무 메모', ev.memo.done_at && '완료', ev.memo.assignee, ev.memo.plant_name].filter(Boolean).join(' · ') : ev.label)}${ev.isPast ? ' <span style="color:#dc2626;font-size:10px">(만료)</span>' : ''}</div>
       </div>
       <div class="modal-event-arrow">›</div>
     `;

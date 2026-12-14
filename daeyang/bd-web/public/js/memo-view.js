@@ -6,7 +6,7 @@ function memoPriorityTag(m) {
   return m.priority === 2 ? '' : `<span class="memo-prio memo-prio--${m.priority}" title="중요도 ${MEMO_PRIORITY[m.priority]}">${MEMO_PRIORITY[m.priority]}</span>`;
 }
 
-/* 할 날짜까지 남은 일수 (지났으면 음수) */
+/* 업무기한까지 남은 일수 (지났으면 음수) */
 function memoDaysLeft(due) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -116,9 +116,15 @@ function attachSuggest(input, getItems, { strict, none }) {
   });
 }
 
-/* 내용·중요도·날짜·담당자·발전소 입력칸을 만들고 read()로 값을 돌려줌.
+/* 내용·중요도·업무기한·완료일·담당자·발전소 입력칸을 만들고 read()로 값을 돌려줌.
    onEnter를 주면 Enter = 저장, Shift+Enter = 줄바꿈 (업무 메모 화면 위쪽 칸). 안 주면 Enter = 줄바꿈 (창) */
 let memoFormSeq = 0;
+// 오늘 'YYYY-MM-DD' (이 PC 시각 기준, 완료일 칸의 최대값)
+function memoToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function createMemoForm(box, memo, { rows, placeholder, onEnter }) {
   const formId = `memo-form-${++memoFormSeq}`;
   box.innerHTML = `
@@ -126,12 +132,14 @@ function createMemoForm(box, memo, { rows, placeholder, onEnter }) {
     <div class="memo-fields">
       <div class="memo-field" role="radiogroup" aria-label="중요도"><span>중요도</span><span class="memo-prio-pick">${[1, 2, 3].map(v =>
         `<label><input type="radio" name="${formId}-prio" value="${v}"${v === (memo.priority || 2) ? ' checked' : ''} /><span class="p${v}">${MEMO_PRIORITY[v]}</span></label>`).join('')}</span></div>
-      <label class="memo-field"><span>날짜</span><input type="date" class="form-input memo-due" min="2000-01-01" max="2100-12-31" value="${escHtml(memo.due_date || '')}" /></label>
+      <label class="memo-field" title="언제까지 할 일인지 (없으면 비워 둠)"><span>업무기한</span><input type="date" class="form-input memo-due" min="2000-01-01" max="2100-12-31" value="${escHtml(memo.due_date || '')}" /></label>
+      <label class="memo-field" title="넣으면 완료한 메모로 저장, 비우면 계획"><span>완료일</span><input type="date" class="form-input memo-done-date" min="2000-01-01" max="${memoToday()}" value="${escHtml(String(memo.done_at || '').slice(0, 10))}" /></label>
       <label class="memo-field memo-field--who"><span>담당자</span><input type="text" class="form-input memo-who" maxlength="50" placeholder="이름" autocomplete="off" value="${escHtml(memo.assignee || '')}" /></label>
       <label class="memo-field memo-field--plant"><span>발전소</span><input type="text" class="form-input memo-plant" placeholder="선택 안 함" autocomplete="off" value="${escHtml(memo.plant_name || '')}" /></label>
     </div>`;
   const content = box.querySelector('.memo-content');
   const due = box.querySelector('.memo-due');
+  const doneDate = box.querySelector('.memo-done-date');
   const plant = box.querySelector('.memo-plant');
   const who = box.querySelector('.memo-who');
   content.value = memo.content || '';
@@ -155,12 +163,13 @@ function createMemoForm(box, memo, { rows, placeholder, onEnter }) {
 
   return {
     focus() { content.focus(); },
-    clear() { content.value = due.value = who.value = plant.value = ''; box.querySelector('.memo-prio-pick [value="2"]').checked = true; },
+    clear() { content.value = due.value = doneDate.value = who.value = plant.value = ''; box.querySelector('.memo-prio-pick [value="2"]').checked = true; },
     /* 잘못 적은 칸이 있으면 안내하고 null */
     read() {
       const fail = (el, msg) => { toast(msg, 'error'); el.focus(); return null; };
       if (!content.value.trim()) return fail(content, '메모 내용을 입력해 주세요.');
-      if (!due.checkValidity()) return fail(due, '날짜를 다시 확인해 주세요.');
+      if (!due.checkValidity()) return fail(due, '업무기한을 다시 확인해 주세요.');
+      if (!doneDate.checkValidity()) return fail(doneDate, '완료일은 오늘이나 그 전 날짜로 넣어 주세요.');
       const name = plant.value.trim();
       let plantId = null;
       if (name) {
@@ -169,7 +178,7 @@ function createMemoForm(box, memo, { rows, placeholder, onEnter }) {
         else if (memo.plant_id && name === memo.plant_name.trim()) plantId = memo.plant_id;
         else return fail(plant, '발전소는 목록에 나온 이름으로 골라 주세요.');
       }
-      return { content: content.value, due_date: due.value, assignee: who.value, priority: Number(box.querySelector('.memo-prio-pick input:checked').value), plant_id: plantId };
+      return { content: content.value, due_date: due.value, done_date: doneDate.value, assignee: who.value, priority: Number(box.querySelector('.memo-prio-pick input:checked').value), plant_id: plantId };
     },
   };
 }
@@ -197,8 +206,8 @@ function openMemoModal(memo, onChanged) {
     if (busy) return;
     busy = true;
     try {
-      await fn();
-      toast(message, 'success');
+      const r = await fn();
+      toast(typeof message === 'function' ? message(r) : message, 'success');
       close();
       onChanged();
     } catch (e) { toast(e.message, 'error'); }
@@ -210,7 +219,7 @@ function openMemoModal(memo, onChanged) {
     if (!v) return;
     run(() => (memo.id
       ? apiSend(`api/memos/${memo.id}`, 'PUT', { ...v, old_content: memo.content })
-      : apiSend('api/memos', 'POST', v)), '저장했습니다.');
+      : apiSend('api/memos', 'POST', v)), r => memoSavedMessage(r, '저장했습니다.'));
   };
   const form = createMemoForm(formBox, memo, { rows: 6, placeholder: '메모 작성' });
 
@@ -227,4 +236,14 @@ function openMemoModal(memo, onChanged) {
     });
   }
   form.focus();
+}
+
+// 메모 저장 뒤 안내: 내용을 보고 서버가 자동으로 정한 것(날짜·발전소·완료)을 알려 줌
+function memoSavedMessage(r, base) {
+  const f = (r && r.filled) || {};
+  const auto = [f.due && `업무기한(${f.due})`, f.doneDate && `완료일(${f.doneDate})`, f.plant && '발전소'].filter(Boolean);
+  const parts = [];
+  if (auto.length) parts.push(`내용에서 ${auto.join('·')}을 찾아 넣었습니다`);
+  if (r && r.done) parts.push("'완료'가 있어 완료로 바꿨습니다");
+  return parts.length ? `${base} ${parts.join(', ')}.` : base;
 }

@@ -1135,6 +1135,7 @@ a:hover { text-decoration: underline; }
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
+  margin-right: 6px;   /* "보기" 같은 이름표가 바로 옆 단추에 붙어 보이지 않게 */
 }
 
 .filter-divider {
@@ -1989,7 +1990,8 @@ input[type=checkbox] {
 
 /* ── 업무 메모 ── */
 .legend-dot--memo, .mini-cal-dot--memo { background: #2f9e6e; }
-.cal-event--memo { background: #dcfce7; color: #14532d; font-weight: 600; border-left: 4px solid #2f9e6e; }
+.cal-event--memo { background: var(--bg); color: var(--text); font-weight: 700; border-left: 4px solid #2f9e6e; }   /* 할 일 메모: 회색 바탕 + 초록 띠 (알림 목록과 같은 모양) */
+.cal-event--memo.is-done { background: #f3fbf6; color: #3f6f55; font-weight: 400; }   /* 완료한 메모: 아주 옅은 초록 바탕 + ✓ */
 .alert-item--memo { border-left-color: #2f9e6e; }
 .alert-item--memo .memo-check { width: 15px; height: 15px; margin: 0; }
 .alerts-title a { color: inherit; }
@@ -2054,7 +2056,7 @@ input[type=checkbox] {
 .memo-main { min-width: 0; cursor: pointer; }
 .memo-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .memo-text { font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.memo-item.is-done .memo-text { color: #94a3b8; text-decoration: line-through; }
+.memo-item.is-done .memo-text { color: #94a3b8; }
 .memo-plant-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; line-height: 19px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: #f8fafc; font-size: 12px; color: var(--text-muted); cursor: pointer; }
 .memo-plant-link:hover { border-color: #b6c8dc; color: var(--navy); }
 .memo-c-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--navy); }
@@ -2064,6 +2066,7 @@ input[type=checkbox] {
 .memo-left { font-weight: 700; }
 .memo-left--over { color: var(--c-overdue); }
 .memo-left--soon { color: #c2410c; }
+.memo-left--done { font-weight: 400; color: #94a3b8; }
 .memo-pin { flex-shrink: 0; padding: 0 4px; border: none; background: none; font-size: 15px; line-height: 22px; cursor: pointer; filter: grayscale(1); opacity: .3; }
 .memo-pin:hover { opacity: .7; }
 .memo-pin.is-on { filter: none; opacity: 1; }
